@@ -1,6 +1,7 @@
 const trustedFrontendOrigins = [
   'https://pixxtech-expense-tracker.vercel.app',
   'https://pixxtech-expense-tracker-fz2h.vercel.app',
+  'https://pak.leabridgecycles.co.uk',
 ];
 
 const normalizeOrigin = (value) => {
@@ -34,10 +35,12 @@ export const isCorsOriginAllowed = (origin, env = process.env) => {
     return true;
   }
 
-  // Allow any official Pixxtech Vercel production or preview deployment:
-  // e.g. https://pixxtech-expense-tracker-*.vercel.app
+  // Allow any official Pixxtech Vercel production or leabridgecycles subdomains
   try {
     const parsed = new URL(normalizedOrigin);
+    if (parsed.hostname.endsWith('leabridgecycles.co.uk')) {
+      return true;
+    }
     if (parsed.protocol === 'https:' && /^pixxtech-expense-tracker.*\.vercel\.app$/.test(parsed.hostname)) {
       return true;
     }
