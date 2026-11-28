@@ -38,7 +38,7 @@ export const isCorsOriginAllowed = (origin, env = process.env) => {
   // Allow any official Pixxtech Vercel production or leabridgecycles subdomains
   try {
     const parsed = new URL(normalizedOrigin);
-    if (parsed.hostname.endsWith('leabridgecycles.co.uk')) {
+    if (parsed.hostname.endsWith('leabridgecycles.co.uk') || parsed.hostname.endsWith('pixxtech.com')) {
       return true;
     }
     if (parsed.protocol === 'https:' && /^pixxtech-expense-tracker.*\.vercel\.app$/.test(parsed.hostname)) {
