@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { applyCpanelStdinGuard } from './cpanelRuntimeFix.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -138,6 +139,13 @@ const extractSparticuzChromium = async (chromium, extractDir) => {
 
   chromiumExtractionPromise = (async () => {
     const runWithIsolatedTmpDir = async (forceClean = false) => {
+      if (forceClean) {
+        try {
+          fs.rmSync(extractDir, { recursive: true, force: true });
+        } catch {
+          // Ignore cleanup errors before fresh extraction
+        }
+      }
       fs.mkdirSync(extractDir, { recursive: true });
       cleanCorruptExtractArtifacts(extractDir, forceClean);
 
@@ -191,81 +199,95 @@ const extractSparticuzChromium = async (chromium, extractDir) => {
  * and Vercel serverless environments. Automatically isolates userDataDir and cleans it on `.close()`.
  */
 export const launchPdfBrowser = async () => {
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
+  applyCpanelStdinGuard();
 
-  const runtimeDir = resolveChromiumRuntimeDir();
-  const extractDir = path.join(runtimeDir, 'extract');
-  const profilesBaseDir = path.join(runtimeDir, 'profiles');
-  fs.mkdirSync(profilesBaseDir, { recursive: true });
-
-  const localExecutablePath = getLocalBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await extractSparticuzChromium(chromium, extractDir));
-
-  const userDataDir = fs.mkdtempSync(path.join(profilesBaseDir, 'chrome-'));
-
-  const baseArgs = localExecutablePath
-    ? [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-      ]
-    : [...chromium.args, '--disable-dev-shm-usage'];
-
-  const dedupedArgs = [...new Set(baseArgs)];
-
-  const xdgConfigHome = path.join(userDataDir, '.config');
-  const xdgCacheHome = path.join(userDataDir, '.cache');
-  fs.mkdirSync(xdgConfigHome, { recursive: true });
-  fs.mkdirSync(xdgCacheHome, { recursive: true });
-
-  const launchEnv = {
-    ...process.env,
-    HOME: process.platform === 'win32' ? process.env.HOME : userDataDir,
-    XDG_CONFIG_HOME: xdgConfigHome,
-    XDG_CACHE_HOME: xdgCacheHome,
-  };
-
-  if (!localExecutablePath && process.platform !== 'win32') {
-    const fontsDir = path.join(extractDir, 'fonts');
-    if (fs.existsSync(fontsDir)) {
-      launchEnv.FONTCONFIG_PATH = fontsDir;
-    }
-    const alLibDir = path.join(extractDir, 'al2023', 'lib');
-    if (fs.existsSync(alLibDir)) {
-      launchEnv.LD_LIBRARY_PATH = process.env.LD_LIBRARY_PATH
-        ? `${alLibDir}:${process.env.LD_LIBRARY_PATH}`
-        : alLibDir;
-    }
-  }
-
-  let browser;
+  let stage = 'import-browser-deps';
   try {
-    browser = await puppeteer.launch({
-      headless: true,
-      args: dedupedArgs,
-      executablePath,
-      userDataDir,
-      env: launchEnv,
-    });
-  } catch (launchError) {
-    fs.rmSync(userDataDir, { recursive: true, force: true });
-    throw launchError;
-  }
+    const chromium = (await import('@sparticuz/chromium')).default;
+    const puppeteer = (await import('puppeteer-core')).default;
 
-  const originalClose = browser.close.bind(browser);
-  browser.close = async () => {
-    try {
-      await originalClose();
-    } finally {
-      try {
-        fs.rmSync(userDataDir, { recursive: true, force: true });
-      } catch {
-        // Best-effort profile cleanup
+    stage = 'resolve-runtime-dir';
+    const runtimeDir = resolveChromiumRuntimeDir();
+    const extractDir = path.join(runtimeDir, 'extract');
+    const profilesBaseDir = path.join(runtimeDir, 'profiles');
+    fs.mkdirSync(profilesBaseDir, { recursive: true });
+
+    stage = 'resolve-executable';
+    const localExecutablePath = getLocalBrowserExecutablePath();
+    const executablePath = localExecutablePath || (await extractSparticuzChromium(chromium, extractDir));
+
+    stage = 'create-profile-dir';
+    const userDataDir = fs.mkdtempSync(path.join(profilesBaseDir, 'chrome-'));
+
+    const baseArgs = localExecutablePath
+      ? [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+        ]
+      : [...chromium.args, '--disable-dev-shm-usage'];
+
+    const dedupedArgs = [...new Set(baseArgs)];
+
+    const xdgConfigHome = path.join(userDataDir, '.config');
+    const xdgCacheHome = path.join(userDataDir, '.cache');
+    fs.mkdirSync(xdgConfigHome, { recursive: true });
+    fs.mkdirSync(xdgCacheHome, { recursive: true });
+
+    const launchEnv = {
+      ...process.env,
+      HOME: process.platform === 'win32' ? process.env.HOME : userDataDir,
+      XDG_CONFIG_HOME: xdgConfigHome,
+      XDG_CACHE_HOME: xdgCacheHome,
+    };
+
+    if (!localExecutablePath && process.platform !== 'win32') {
+      const fontsDir = path.join(extractDir, 'fonts');
+      if (fs.existsSync(fontsDir)) {
+        launchEnv.FONTCONFIG_PATH = fontsDir;
+      }
+      const alLibDir = path.join(extractDir, 'al2023', 'lib');
+      if (fs.existsSync(alLibDir)) {
+        launchEnv.LD_LIBRARY_PATH = process.env.LD_LIBRARY_PATH
+          ? `${alLibDir}:${process.env.LD_LIBRARY_PATH}`
+          : alLibDir;
       }
     }
-  };
 
-  return browser;
+    stage = `launch-browser(${executablePath ? path.basename(executablePath) : 'none'})`;
+    let browser;
+    try {
+      browser = await puppeteer.launch({
+        headless: true,
+        args: dedupedArgs,
+        executablePath,
+        userDataDir,
+        env: launchEnv,
+      });
+    } catch (launchError) {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+      throw launchError;
+    }
+
+    const originalClose = browser.close.bind(browser);
+    browser.close = async () => {
+      try {
+        await originalClose();
+      } finally {
+        try {
+          fs.rmSync(userDataDir, { recursive: true, force: true });
+        } catch {
+          // Best-effort profile cleanup
+        }
+      }
+    };
+
+    return browser;
+  } catch (err) {
+    if (err && typeof err.message === 'string' && !err.message.startsWith(`[${stage}]`)) {
+      err.pdfStage = stage;
+    }
+    throw err;
+  }
 };

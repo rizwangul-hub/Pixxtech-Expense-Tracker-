@@ -105,7 +105,19 @@ export const downloadFundsReportPDF = async (req, res) => {
     return res.status(200).send(pdfBuffer);
   } catch (error) {
     console.error('Failed to generate monthly funds report PDF:', error);
-    return res.status(500).json({ success: false, message: 'Failed to generate PDF.', error: error.message });
+    const stageTag = error?.pdfStage ? `[${error.pdfStage}] ` : '';
+    const stackLines = (error?.stack || '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith('at '))
+      .slice(0, 2)
+      .join(' | ');
+    const detailError = `${stageTag}${error?.message || 'Unknown PDF generation error'}${stackLines ? ` (${stackLines})` : ''}`;
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to generate PDF.',
+      error: detailError,
+    });
   }
 };
 

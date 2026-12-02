@@ -1,4 +1,4 @@
-import './utils/cpanelRuntimeFix.js';
+import { applyCpanelStdinGuard } from './utils/cpanelRuntimeFix.js';
 import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
@@ -88,6 +88,7 @@ app.get('/api/health', (req, res) => {
     status: 'online',
     timestamp: new Date().toISOString(),
     service: 'Pixx Technologies Property Funds & Expense API',
+    runtimePatch: 'cpanel-pdf-v2',
   });
 });
 
@@ -149,6 +150,7 @@ app.use((err, req, res, next) => {
 // Start Server locally if not running as a Vercel Serverless Function
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
+    applyCpanelStdinGuard();
     console.log(`\n======================================================`);
     console.log(`  PIXX TECHNOLOGIES EXPENSE TRACKER API READY`);
     console.log(`  Server running on http://localhost:${PORT}`);

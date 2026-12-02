@@ -9,16 +9,7 @@ import { Readable } from 'node:stream';
  * Readable stream prevents runtime crashes across ESM imports and child-process tooling.
  */
 export const applyCpanelStdinGuard = () => {
-  try {
-    const stdin = process.stdin;
-    if (stdin && typeof stdin.on === 'function') {
-      stdin.on('error', (err) => {
-        if (err && (err.code === 'EEXIST' || err.code === 'ENOTCONN' || err.code === 'EBADF')) {
-          return;
-        }
-      });
-    }
-  } catch (err) {
+  const replaceWithDummyStdin = () => {
     try {
       const dummyStdin = new Readable({ read() {} });
       Object.defineProperty(process, 'stdin', {
@@ -29,6 +20,19 @@ export const applyCpanelStdinGuard = () => {
     } catch {
       // Ignore if host environment locked process.stdin descriptor
     }
+  };
+
+  try {
+    const stdin = process.stdin;
+    if (stdin && typeof stdin.on === 'function') {
+      stdin.on('error', (err) => {
+        if (err && (err.code === 'EEXIST' || err.code === 'ENOTCONN' || err.code === 'EBADF')) {
+          replaceWithDummyStdin();
+        }
+      });
+    }
+  } catch (err) {
+    replaceWithDummyStdin();
   }
 };
 
