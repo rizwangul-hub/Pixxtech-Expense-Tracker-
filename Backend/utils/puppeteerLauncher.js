@@ -194,6 +194,66 @@ const extractSparticuzChromium = async (chromium, extractDir) => {
   return chromiumExtractionPromise;
 };
 
+const escapeXml = (str) =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+/**
+ * Build a per-launch Fontconfig configuration pointing directly at the extracted
+ * `@sparticuz/chromium` font directory (`extractDir/fonts`) and system font directories.
+ *
+ * `@sparticuz/chromium`'s bundled `fonts.conf` hardcodes `/tmp/fonts` and `/var/task/fonts`,
+ * which causes Linux/cPanel PDFs to render borders/colors with completely blank text when
+ * Chromium is extracted into an isolated app runtime directory.
+ */
+export const createIsolatedFontconfig = (userDataDir, fontsDir) => {
+  const fontConfigDir = path.join(userDataDir, 'fontconfig');
+  const fontCacheDir = path.join(userDataDir, 'fontconfig-cache');
+  const fontConfigFile = path.join(fontConfigDir, 'fonts.conf');
+
+  fs.mkdirSync(fontConfigDir, { recursive: true });
+  fs.mkdirSync(fontCacheDir, { recursive: true });
+
+  const fontDirs = [
+    fontsDir,
+    path.join(fontsDir, 'fonts'),
+    '/usr/share/fonts',
+    '/usr/local/share/fonts',
+    '/tmp/fonts',
+  ].filter(Boolean);
+
+  const uniqueFontDirs = [...new Set(fontDirs)];
+  const dirTags = uniqueFontDirs.map((dir) => `  <dir>${escapeXml(dir)}</dir>`).join('\n');
+
+  const xml = `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+${dirTags}
+  <cachedir>${escapeXml(fontCacheDir)}</cachedir>
+  <alias>
+    <family>sans-serif</family>
+    <prefer><family>Open Sans</family></prefer>
+  </alias>
+  <alias>
+    <family>Arial</family>
+    <prefer><family>Open Sans</family></prefer>
+  </alias>
+  <alias>
+    <family>Helvetica</family>
+    <prefer><family>Open Sans</family></prefer>
+  </alias>
+  <config></config>
+</fontconfig>
+`;
+
+  fs.writeFileSync(fontConfigFile, xml, 'utf8');
+  return { fontConfigDir, fontConfigFile };
+};
+
 /**
  * Launch a headless Puppeteer browser compatible with Windows desktop, cPanel/CloudLinux,
  * and Vercel serverless environments. Automatically isolates userDataDir and cleans it on `.close()`.
@@ -254,7 +314,9 @@ export const launchPdfBrowser = async () => {
     if (!localExecutablePath && process.platform !== 'win32') {
       const fontsDir = path.join(extractDir, 'fonts');
       if (fs.existsSync(fontsDir)) {
-        launchEnv.FONTCONFIG_PATH = fontsDir;
+        const { fontConfigDir, fontConfigFile } = createIsolatedFontconfig(userDataDir, fontsDir);
+        launchEnv.FONTCONFIG_PATH = fontConfigDir;
+        launchEnv.FONTCONFIG_FILE = fontConfigFile;
       }
       const alLibDir = path.join(extractDir, 'al2023', 'lib');
       if (fs.existsSync(alLibDir)) {

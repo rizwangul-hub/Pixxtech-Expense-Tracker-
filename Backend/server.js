@@ -88,7 +88,7 @@ app.get('/api/health', (req, res) => {
     status: 'online',
     timestamp: new Date().toISOString(),
     service: 'Pixx Technologies Property Funds & Expense API',
-    runtimePatch: 'cpanel-pdf-v3',
+    runtimePatch: 'cpanel-pdf-v4',
   });
 });
 

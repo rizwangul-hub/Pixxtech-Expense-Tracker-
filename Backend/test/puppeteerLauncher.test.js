@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { applyCpanelStdinGuard } from '../utils/cpanelRuntimeFix.js';
 import {
+  createIsolatedFontconfig,
   getLocalBrowserExecutablePath,
   resolveChromiumRuntimeDir,
 } from '../utils/puppeteerLauncher.js';
@@ -49,5 +52,27 @@ test('puppeteerLauncher: respects PUPPETEER_EXECUTABLE_PATH when file exists', (
   } finally {
     if (prev === undefined) delete process.env.PUPPETEER_EXECUTABLE_PATH;
     else process.env.PUPPETEER_EXECUTABLE_PATH = prev;
+  }
+});
+
+test('puppeteerLauncher: creates isolated fontconfig pointing to extracted fonts directory', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fontconfig-test-'));
+  try {
+    const fakeFontsDir = path.join(tmpRoot, 'extract', 'fonts');
+    const fakeUserDir = path.join(tmpRoot, 'profile');
+    fs.mkdirSync(fakeFontsDir, { recursive: true });
+    fs.mkdirSync(fakeUserDir, { recursive: true });
+
+    const { fontConfigDir, fontConfigFile } = createIsolatedFontconfig(fakeUserDir, fakeFontsDir);
+    assert.equal(fs.existsSync(fontConfigFile), true);
+    assert.equal(fontConfigDir, path.dirname(fontConfigFile));
+
+    const xml = fs.readFileSync(fontConfigFile, 'utf8');
+    assert.ok(xml.includes(`<dir>${fakeFontsDir}</dir>`));
+    assert.ok(xml.includes(`<dir>${path.join(fakeFontsDir, 'fonts')}</dir>`));
+    assert.ok(xml.includes('<family>Open Sans</family>'));
+    assert.ok(xml.includes(`<cachedir>${path.join(fakeUserDir, 'fontconfig-cache')}</cachedir>`));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
