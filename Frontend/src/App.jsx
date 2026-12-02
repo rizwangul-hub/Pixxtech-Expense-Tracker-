@@ -1,30 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { AiFinanceAssistantPage } from './pages/AiFinanceAssistantPage.jsx';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { MainLayout } from './layouts/MainLayout.jsx';
-import { DashboardHome } from './pages/DashboardHome.jsx';
-import { UserManager } from './pages/UserManager.jsx';
-import { PropertiesPage } from './pages/PropertiesPage.jsx';
-import { PropertyDetailPage } from './pages/PropertyDetailPage.jsx';
-import { TenantsPage } from './pages/TenantsPage.jsx';
-import { TenantDetailPage } from './pages/TenantDetailPage.jsx';
-import { AgreementsPage } from './pages/AgreementsPage.jsx';
-import { RentDuePage } from './pages/RentDuePage.jsx';
-import { RentReceivedPage } from './pages/RentReceivedPage.jsx';
-import { AccountsPage } from './pages/AccountsPage.jsx';
-import { ChartOfAccountsPage } from './pages/ChartOfAccountsPage.jsx';
-import { AccountLedgerPage } from './pages/AccountLedgerPage.jsx';
-import { LedgersPage } from './pages/LedgersPage.jsx';
-import { TransfersPage } from './pages/TransfersPage.jsx';
-import { TransactionsPage } from './pages/TransactionsPage.jsx';
-import { OtherIncomePage } from './pages/OtherIncomePage.jsx';
-import { FinancialReportsPage } from './pages/FinancialReportsPage.jsx';
-import { MonthlyReportsHistoryPage } from './pages/MonthlyReportsHistoryPage.jsx';
-import { DataEntryDashboard } from './pages/DataEntryDashboard.jsx';
-import { AdminPublisherDashboard } from './pages/AdminPublisherDashboard.jsx';
-import { VerifierDashboard } from './pages/VerifierDashboard.jsx';
-import { StaffPage } from './pages/StaffPage.jsx';
-import { MessagesCallsPage } from './pages/MessagesCallsPage.jsx';
-import { DatabaseBackupSection } from './components/DatabaseBackupSection.jsx';
+const AiFinanceAssistantPage = lazy(() => import('./pages/AiFinanceAssistantPage.jsx').then((m) => ({ default: m.AiFinanceAssistantPage })));
+const DashboardHome = lazy(() => import('./pages/DashboardHome.jsx').then((m) => ({ default: m.DashboardHome })));
+const UserManager = lazy(() => import('./pages/UserManager.jsx').then((m) => ({ default: m.UserManager })));
+const PropertiesPage = lazy(() => import('./pages/PropertiesPage.jsx').then((m) => ({ default: m.PropertiesPage })));
+const PropertyDetailPage = lazy(() => import('./pages/PropertyDetailPage.jsx').then((m) => ({ default: m.PropertyDetailPage })));
+const TenantsPage = lazy(() => import('./pages/TenantsPage.jsx').then((m) => ({ default: m.TenantsPage })));
+const TenantDetailPage = lazy(() => import('./pages/TenantDetailPage.jsx').then((m) => ({ default: m.TenantDetailPage })));
+const AgreementsPage = lazy(() => import('./pages/AgreementsPage.jsx').then((m) => ({ default: m.AgreementsPage })));
+const RentDuePage = lazy(() => import('./pages/RentDuePage.jsx').then((m) => ({ default: m.RentDuePage })));
+const RentReceivedPage = lazy(() => import('./pages/RentReceivedPage.jsx').then((m) => ({ default: m.RentReceivedPage })));
+const AccountsPage = lazy(() => import('./pages/AccountsPage.jsx').then((m) => ({ default: m.AccountsPage })));
+const ChartOfAccountsPage = lazy(() => import('./pages/ChartOfAccountsPage.jsx').then((m) => ({ default: m.ChartOfAccountsPage })));
+const AccountLedgerPage = lazy(() => import('./pages/AccountLedgerPage.jsx').then((m) => ({ default: m.AccountLedgerPage })));
+const LedgersPage = lazy(() => import('./pages/LedgersPage.jsx').then((m) => ({ default: m.LedgersPage })));
+const TransfersPage = lazy(() => import('./pages/TransfersPage.jsx').then((m) => ({ default: m.TransfersPage })));
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage.jsx').then((m) => ({ default: m.TransactionsPage })));
+const OtherIncomePage = lazy(() => import('./pages/OtherIncomePage.jsx').then((m) => ({ default: m.OtherIncomePage })));
+const FinancialReportsPage = lazy(() => import('./pages/FinancialReportsPage.jsx').then((m) => ({ default: m.FinancialReportsPage })));
+const MonthlyReportsHistoryPage = lazy(() => import('./pages/MonthlyReportsHistoryPage.jsx').then((m) => ({ default: m.MonthlyReportsHistoryPage })));
+const DataEntryDashboard = lazy(() => import('./pages/DataEntryDashboard.jsx').then((m) => ({ default: m.DataEntryDashboard })));
+const AdminPublisherDashboard = lazy(() => import('./pages/AdminPublisherDashboard.jsx').then((m) => ({ default: m.AdminPublisherDashboard })));
+const VerifierDashboard = lazy(() => import('./pages/VerifierDashboard.jsx').then((m) => ({ default: m.VerifierDashboard })));
+const StaffPage = lazy(() => import('./pages/StaffPage.jsx').then((m) => ({ default: m.StaffPage })));
+const MessagesCallsPage = lazy(() => import('./pages/MessagesCallsPage.jsx').then((m) => ({ default: m.MessagesCallsPage })));
+const DatabaseBackupSection = lazy(() => import('./components/DatabaseBackupSection.jsx').then((m) => ({ default: m.DatabaseBackupSection })));
 import { LoginForm } from './components/LoginForm.jsx';
 import { CommunicationsProvider, canUseCommunications } from './communications/CommunicationsProvider.jsx';
 import { SystemUpdateProvider } from './context/SystemUpdateContext.jsx';
@@ -328,6 +328,13 @@ function AppContent() {
         window.history.pushState({}, '', '/operational');
       }}
     >
+      <Suspense
+        fallback={
+          <div className="min-h-[65vh] flex items-center justify-center" role="status">
+            <span className="text-sm text-slate-400">Loading page...</span>
+          </div>
+        }
+      >
       {currentSection === 'ai-finance-assistant' && hasPermission(user, PERMISSIONS.VIEW_FINANCIALS) ? (
         <AiFinanceAssistantPage key={user?._id || user?.id || 'ai-assistant'} currentUser={user} messages={assistantMessages || []} setMessages={setAssistantMessages} />
       ) : currentSection === 'communications' && canUseCommunications(user) ? (
@@ -466,6 +473,7 @@ function AppContent() {
           onOpenTerminal={() => setCurrentSection('operational')}
         />
       )}
+      </Suspense>
     </MainLayout>
     </CommunicationsProvider>
   );
