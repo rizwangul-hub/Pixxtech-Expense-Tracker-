@@ -674,10 +674,27 @@ export const adminAPI = {
 export const reportsAPI = {
   downloadFundsReportPDF: async (month) => {
     const params = month ? { month } : {};
-    const res = await api.get('/reports/funds-management-pdf', {
-      params,
-      responseType: 'blob', // Important for handling binary PDF stream
-    });
+    let res;
+    try {
+      res = await api.get('/reports/funds-management-pdf', {
+        params,
+        responseType: 'blob', // Important for handling binary PDF stream
+      });
+    } catch (error) {
+      const responseData = error?.response?.data;
+      if (typeof Blob !== 'undefined' && responseData instanceof Blob) {
+        const responseText = await responseData.text();
+        let message = error.message;
+        try {
+          const errorBody = JSON.parse(responseText);
+          message = errorBody?.error || errorBody?.message || message;
+        } catch (parseError) {
+          if (!(parseError instanceof SyntaxError)) throw parseError;
+        }
+        throw new Error(message);
+      }
+      throw error;
+    }
 
     // Create a Blob URL and trigger automatic browser file download
     const blob = new Blob([res.data], { type: 'application/pdf' });
