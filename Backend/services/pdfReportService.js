@@ -158,6 +158,17 @@ const getBrowserExecutablePath = () => {
   return undefined;
 };
 
+let chromiumExecutablePathPromise;
+const getChromiumExecutablePath = (chromium) => {
+  if (!chromiumExecutablePathPromise) {
+    chromiumExecutablePathPromise = chromium.executablePath().catch((error) => {
+      chromiumExecutablePathPromise = null;
+      throw error;
+    });
+  }
+  return chromiumExecutablePathPromise;
+};
+
 /**
  * Sort transactions by voucher number in sequential order:
  * 1. Target report month vouchers first (e.g. PT-001-09-26, PT-002-09-26...) strictly by sequence number
@@ -654,7 +665,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
   const puppeteer = (await import('puppeteer-core')).default;
 
   const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || await chromium.executablePath();
+  const executablePath = localExecutablePath || await getChromiumExecutablePath(chromium);
   const launchOptions = {
     headless: true,
     args: localExecutablePath ? [
@@ -874,7 +885,7 @@ export const generateSingleVoucherPDF = async (printDetail) => {
   const puppeteer = (await import('puppeteer-core')).default;
 
   const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await chromium.executablePath());
+  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
   const launchOptions = {
     headless: true,
     args: localExecutablePath
@@ -933,7 +944,7 @@ export const generateReceiptEvidencePDF = async (evidenceData) => {
   const puppeteer = (await import('puppeteer-core')).default;
 
   const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await chromium.executablePath());
+  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
   const launchOptions = {
     headless: true,
     args: localExecutablePath
@@ -1005,7 +1016,7 @@ export const generateLedgerPDF = async (ledgerData, requestedUser) => {
   const puppeteer = (await import('puppeteer-core')).default;
 
   const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await chromium.executablePath());
+  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
   const launchOptions = {
     headless: true,
     args: localExecutablePath
@@ -1094,7 +1105,7 @@ export const generateAllTransactionsPDF = async (data, requestedUser) => {
   const puppeteer = (await import('puppeteer-core')).default;
 
   const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await chromium.executablePath());
+  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
   const launchOptions = {
     headless: true,
     args: localExecutablePath
@@ -1375,7 +1386,7 @@ export const generateBulkReceiptEvidencePDF = async (vouchers, periodLabel = '')
   const puppeteer = (await import('puppeteer-core')).default;
 
   const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await chromium.executablePath());
+  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
   const launchOptions = {
     headless: true,
     args: localExecutablePath
