@@ -206,6 +206,15 @@ export const launchPdfBrowser = async () => {
     const chromium = (await import('@sparticuz/chromium')).default;
     const puppeteer = (await import('puppeteer-core')).default;
 
+    // Disable SwiftShader WebGL stack for HTML->PDF rendering to lower memory & library footprint on shared hosts
+    try {
+      if ('setGraphicsMode' in chromium) {
+        chromium.setGraphicsMode = false;
+      }
+    } catch {
+      // Ignore if getter/setter differs
+    }
+
     stage = 'resolve-runtime-dir';
     const runtimeDir = resolveChromiumRuntimeDir();
     const extractDir = path.join(runtimeDir, 'extract');

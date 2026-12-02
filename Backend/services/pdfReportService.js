@@ -653,20 +653,23 @@ export const generateMonthlyFundsReport = async (monthYear) => {
 
   const waitForImagesToDecode = async (targetPage) => {
     try {
-      await targetPage.evaluate(async () => {
-        const imgs = Array.from(document.querySelectorAll('img'));
-        await Promise.all(
-          imgs.map((img) => {
-            if (img.complete) {
-              return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
-            }
-            return new Promise((resolve) => {
-              img.onload = () => (img.decode ? img.decode().catch(() => {}).then(resolve) : resolve());
-              img.onerror = () => resolve();
-            });
-          })
-        );
-      });
+      await Promise.race([
+        targetPage.evaluate(async () => {
+          const imgs = Array.from(document.querySelectorAll('img'));
+          await Promise.all(
+            imgs.map((img) => {
+              if (img.complete) {
+                return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+              }
+              return new Promise((resolve) => {
+                img.onload = () => (img.decode ? img.decode().catch(() => {}).then(resolve) : resolve());
+                img.onerror = () => resolve();
+              });
+            })
+          );
+        }),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]);
     } catch (err) {
       console.warn('Image decode evaluation warning:', err.message);
     }
@@ -678,7 +681,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
 
     if (!hasAnyPdfAttachments) {
       const page = await browser.newPage();
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await waitForImagesToDecode(page);
       const pdfBuffer = await page.pdf(pdfOptions);
       return pdfBuffer;
@@ -694,7 +697,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
       skipAccountStatements: true,
     });
     const basePage = await browser.newPage();
-    await basePage.setContent(baseHtml, { waitUntil: 'networkidle0' });
+    await basePage.setContent(baseHtml, { waitUntil: 'domcontentloaded', timeout: 60000 });
     const basePdfBuffer = await basePage.pdf(pdfOptions);
     await basePage.close();
 
@@ -702,35 +705,38 @@ export const generateMonthlyFundsReport = async (monthYear) => {
     const copiedBasePages = await mergedDoc.copyPages(baseDoc, baseDoc.getPageIndices());
     for (const p of copiedBasePages) mergedDoc.addPage(p);
 
-    // 2. Render each account statement + attach its PDFs/images right after its ledger
-    for (const acc of accountStatements) {
-      const accHtml = compiledTemplate({
-        ...templateData,
-        singleAccountOnly: true,
-        accountStatements: [acc],
-      });
-      const accPage = await browser.newPage();
-      await accPage.setContent(accHtml, { waitUntil: 'networkidle0' });
-      await waitForImagesToDecode(accPage);
-      const accPdfBuffer = await accPage.pdf(pdfOptions);
-      await accPage.close();
+    // 2. Render each account statement + attach its PDFs/images right after its ledger (reuse one page to save memory)
+    const accPage = await browser.newPage();
+    try {
+      for (const acc of accountStatements) {
+        const accHtml = compiledTemplate({
+          ...templateData,
+          singleAccountOnly: true,
+          accountStatements: [acc],
+        });
+        await accPage.setContent(accHtml, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await waitForImagesToDecode(accPage);
+        const accPdfBuffer = await accPage.pdf(pdfOptions);
 
-      const accDoc = await PDFDocument.load(accPdfBuffer);
-      const copiedAccPages = await mergedDoc.copyPages(accDoc, accDoc.getPageIndices());
-      for (const p of copiedAccPages) mergedDoc.addPage(p);
+        const accDoc = await PDFDocument.load(accPdfBuffer);
+        const copiedAccPages = await mergedDoc.copyPages(accDoc, accDoc.getPageIndices());
+        for (const p of copiedAccPages) mergedDoc.addPage(p);
 
-      // Spliced right under this bank ledger: merge any attached PDF files
-      if (acc.attachedPdfs?.length > 0) {
-        for (const pdfItem of acc.attachedPdfs) {
-          try {
-            const attachedDoc = await PDFDocument.load(pdfItem.buffer);
-            const copiedPages = await mergedDoc.copyPages(attachedDoc, attachedDoc.getPageIndices());
-            for (const p of copiedPages) mergedDoc.addPage(p);
-          } catch (pdfErr) {
-            console.error(`Failed to merge attached PDF "${pdfItem.fileName}":`, pdfErr.message);
+        // Spliced right under this bank ledger: merge any attached PDF files
+        if (acc.attachedPdfs?.length > 0) {
+          for (const pdfItem of acc.attachedPdfs) {
+            try {
+              const attachedDoc = await PDFDocument.load(pdfItem.buffer);
+              const copiedPages = await mergedDoc.copyPages(attachedDoc, attachedDoc.getPageIndices());
+              for (const p of copiedPages) mergedDoc.addPage(p);
+            } catch (pdfErr) {
+              console.error(`Failed to merge attached PDF "${pdfItem.fileName}":`, pdfErr.message);
+            }
           }
         }
       }
+    } finally {
+      await accPage.close();
     }
 
     const mergedBytes = await mergedDoc.save();
