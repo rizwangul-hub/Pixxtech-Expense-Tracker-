@@ -12,6 +12,7 @@ import Voucher from '../models/Voucher.js';
 import StaffAuditLog from '../models/StaffAuditLog.js';
 import PendingEntry from '../models/PendingEntry.js';
 import { apiSuccess, apiError } from '../utils/apiResponse.js';
+import { launchPdfBrowser } from '../utils/puppeteerLauncher.js';
 import { createTransaction, round2, suggestNextVoucherNumber, syncAccountBalances } from '../services/ledgerService.js';
 import {
   formatSalaryMonth,
@@ -106,49 +107,10 @@ const formatPKR = (val) => {
 };
 
 /**
- * Helper to locate Edge or Chrome browser executable on Windows/Server
- */
-const getBrowserExecutablePath = () => {
-  const commonPaths = [
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  ];
-
-  for (const p of commonPaths) {
-    if (fs.existsSync(p)) {
-      return p;
-    }
-  }
-  return undefined;
-};
-
-/**
- * Smart Puppeteer launcher — works on Vercel (serverless via @sparticuz/chromium)
- * and on local Windows machines (via installed Edge / Chrome).
+ * Smart Puppeteer launcher — works on Vercel, cPanel, Linux, and Windows.
  */
 const launchPuppeteer = async () => {
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
-
-  const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await chromium.executablePath());
-
-  const launchOptions = {
-    headless: true,
-    args: localExecutablePath
-      ? [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-        ]
-      : chromium.args,
-    executablePath,
-  };
-
-  return await puppeteer.launch(launchOptions);
+  return await launchPdfBrowser();
 };
 
 

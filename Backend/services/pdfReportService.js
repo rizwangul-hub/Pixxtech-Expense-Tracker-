@@ -27,6 +27,7 @@ import {
   getLiquidityStatementAmounts,
 } from './ledgerPresentation.js';
 import { getRentalSummaryWithCarryForward } from './rentalCarryForwardService.js';
+import { launchPdfBrowser } from '../utils/puppeteerLauncher.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -138,36 +139,6 @@ handlebars.registerHelper('statusColor', (status) => {
   return map[status] || '#475569';
 });
 
-
-/**
- * Locate a valid browser executable (Edge, Chrome, or default Puppeteer Chromium)
- */
-const getBrowserExecutablePath = () => {
-  const commonPaths = [
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  ];
-
-  for (const p of commonPaths) {
-    if (fs.existsSync(p)) {
-      return p;
-    }
-  }
-  return undefined;
-};
-
-let chromiumExecutablePathPromise;
-const getChromiumExecutablePath = (chromium) => {
-  if (!chromiumExecutablePathPromise) {
-    chromiumExecutablePathPromise = chromium.executablePath().catch((error) => {
-      chromiumExecutablePathPromise = null;
-      throw error;
-    });
-  }
-  return chromiumExecutablePathPromise;
-};
 
 /**
  * Sort transactions by voucher number in sequential order:
@@ -660,23 +631,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
 
   const htmlContent = compiledTemplate(templateData);
 
-  // 8. Launch Puppeteer with fallback
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
-
-  const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || await getChromiumExecutablePath(chromium);
-  const launchOptions = {
-    headless: true,
-    args: localExecutablePath ? [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-gpu',
-    ] : chromium.args,
-    executablePath,
-  };
-
+  // 8. Launch Puppeteer with unified cPanel/Vercel/Windows-safe launcher
   const pdfOptions = {
     format: 'A4',
     printBackground: true,
@@ -717,7 +672,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
     }
   };
 
-  const browser = await puppeteer.launch(launchOptions);
+  const browser = await launchPdfBrowser();
   try {
     const hasAnyPdfAttachments = accountStatements.some((a) => a.attachedPdfs?.length > 0);
 
@@ -881,25 +836,7 @@ export const generateSingleVoucherPDF = async (printDetail) => {
     generatedDate: new Date().toLocaleString('en-GB'),
   });
 
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
-
-  const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
-  const launchOptions = {
-    headless: true,
-    args: localExecutablePath
-      ? [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-        ]
-      : chromium.args,
-    executablePath,
-  };
-
-  const browser = await puppeteer.launch(launchOptions);
+  const browser = await launchPdfBrowser();
   try {
     const page = await browser.newPage();
     await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
@@ -940,25 +877,7 @@ export const generateReceiptEvidencePDF = async (evidenceData) => {
     generatedDate: new Date().toLocaleString('en-GB'),
   });
 
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
-
-  const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
-  const launchOptions = {
-    headless: true,
-    args: localExecutablePath
-      ? [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-        ]
-      : chromium.args,
-    executablePath,
-  };
-
-  const browser = await puppeteer.launch(launchOptions);
+  const browser = await launchPdfBrowser();
   try {
     const page = await browser.newPage();
     await page.setContent(htmlContent, { waitUntil: 'networkidle0', timeout: 30000 });
@@ -1012,25 +931,7 @@ export const generateLedgerPDF = async (ledgerData, requestedUser) => {
     khurshidSignBase64,
   });
 
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
-
-  const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
-  const launchOptions = {
-    headless: true,
-    args: localExecutablePath
-      ? [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-        ]
-      : chromium.args,
-    executablePath,
-  };
-
-  const browser = await puppeteer.launch(launchOptions);
+  const browser = await launchPdfBrowser();
   try {
     const page = await browser.newPage();
     await page.setContent(htmlContent, { waitUntil: 'networkidle0', timeout: 45000 });
@@ -1101,20 +1002,7 @@ export const generateAllTransactionsPDF = async (data, requestedUser) => {
     khurshidSignBase64,
   });
 
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
-
-  const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
-  const launchOptions = {
-    headless: true,
-    args: localExecutablePath
-      ? ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
-      : chromium.args,
-    executablePath,
-  };
-
-  const browser = await puppeteer.launch(launchOptions);
+  const browser = await launchPdfBrowser();
   try {
     const page = await browser.newPage();
     await page.setContent(htmlContent, { waitUntil: 'networkidle0', timeout: 60000 });
@@ -1382,25 +1270,7 @@ export const generateBulkReceiptEvidencePDF = async (vouchers, periodLabel = '')
     generatedDate: new Date().toLocaleString('en-GB'),
   });
 
-  const chromium = (await import('@sparticuz/chromium')).default;
-  const puppeteer = (await import('puppeteer-core')).default;
-
-  const localExecutablePath = getBrowserExecutablePath();
-  const executablePath = localExecutablePath || (await getChromiumExecutablePath(chromium));
-  const launchOptions = {
-    headless: true,
-    args: localExecutablePath
-      ? [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-        ]
-      : chromium.args,
-    executablePath,
-  };
-
-  const browser = await puppeteer.launch(launchOptions);
+  const browser = await launchPdfBrowser();
   try {
     const page = await browser.newPage();
     await page.setContent(htmlContent, { waitUntil: 'domcontentloaded', timeout: 90000 });
