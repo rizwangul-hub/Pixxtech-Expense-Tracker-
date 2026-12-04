@@ -234,7 +234,7 @@ const seedExactAugustData = async () => {
             unitName: 'Basement',
             tenantName: 'Storage Facility',
             dueDay: 5,
-            agreedRent: 38000,
+            agreedRent: 50000,
             julyReceivable: 0,
             renewalDate: new Date('2025-07-15'),
             defaultReceivingAccountId: ablUraan._id,

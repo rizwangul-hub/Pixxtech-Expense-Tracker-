@@ -227,7 +227,7 @@ const seedDatabase = async () => {
             unitName: 'Basement',
             tenantName: 'Storage Facility',
             dueDay: 5,
-            agreedRent: 38000,
+            agreedRent: 50000,
             defaultReceivingAccountId: bankAlFalah._id,
           },
           {
