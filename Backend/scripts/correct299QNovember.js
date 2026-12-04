@@ -7,14 +7,16 @@ import Property from '../models/Property.js';
 import RentalAgreement from '../models/RentalAgreement.js';
 import RentDue from '../models/RentDue.js';
 import RentReceived from '../models/RentReceived.js';
+import { getRentalSummaryWithCarryForward } from '../services/rentalCarryForwardService.js';
 
 const applyChanges = process.argv.includes('--apply');
 const propertyName = '299-Q Plaza DHA';
 const unitName = 'Basement';
 const month = '2026-11';
 const agreedRent = 50000;
-const novemberReceivable = 88000;
+const novemberReceivable = 50000;
 const novemberReceived = 50000;
+const octoberReceivable = 38000;
 
 const run = async () => {
   await connectDB();
@@ -86,7 +88,7 @@ const run = async () => {
       status: novemberDue.status,
       targetExpected: novemberReceivable,
       targetPaid: novemberReceived,
-      targetRemaining: 38000,
+      targetRemaining: 0,
     } : null,
     octoberReceipts: octoberReceipts.map((receipt) => ({
       id: String(receipt._id),
@@ -124,7 +126,7 @@ const run = async () => {
   if (novemberDue) {
     novemberDue.expectedRentAmount = novemberReceivable;
     novemberDue.paidAmount = novemberReceived;
-    novemberDue.remainingAmount = 38000;
+    novemberDue.remainingAmount = 0;
     novemberDue.status =
       novemberReceived >= novemberReceivable
         ? 'PAID'
@@ -132,6 +134,14 @@ const run = async () => {
           ? 'PARTIAL'
           : 'DUE';
     await novemberDue.save();
+  }
+
+  if (octoberDue) {
+    octoberDue.expectedRentAmount = agreedRent;
+    octoberDue.paidAmount = 50000;
+    octoberDue.remainingAmount = 0;
+    octoberDue.status = 'PAID';
+    await octoberDue.save();
   }
 
   const verificationProperty = await Property.findById(property._id);
@@ -147,6 +157,10 @@ const run = async () => {
     unitId: unit._id,
     rentMonth: month,
   });
+  const novemberSummary = await getRentalSummaryWithCarryForward(month);
+  const novemberUnit = novemberSummary.plazas
+    .find((plaza) => String(plaza.plazaId) === String(property._id))
+    ?.units.find((candidate) => String(candidate.unitId) === String(unit._id));
 
   console.log(JSON.stringify({
     applied: true,
@@ -157,6 +171,14 @@ const run = async () => {
       paid: verificationDue.paidAmount,
       remaining: verificationDue.remainingAmount,
       status: verificationDue.status,
+    } : null,
+    novemberSummaryUnit: novemberUnit ? {
+      agreedRent: novemberUnit.agreedRent,
+      priorReceivable: novemberUnit.priorMonthReceivable,
+      received: novemberUnit.receivedAmount,
+      outstanding: novemberUnit.outstandingReceivable,
+      advance: novemberUnit.advanceRentReceived,
+      netClosingBalance: novemberUnit.netClosingBalance,
     } : null,
   }, null, 2));
 };
