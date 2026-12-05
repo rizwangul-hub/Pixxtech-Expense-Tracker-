@@ -24,7 +24,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { financialReportsAPI, monthlyReportsAPI, verificationAPI, bankStatementsAPI } from '../services/api.js';
-import { isAdmin } from '../utils/permissions.js';
+import { isAdmin, isDataEntry } from '../utils/permissions.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -231,6 +231,7 @@ function PropertySection({ plaza }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export function MonthlyReportPage({ currentUser }) {
   const monthOptions = getMonthOptions();
+  const canUploadBankStatements = isAdmin(currentUser) || isDataEntry(currentUser);
   const [selectedMonth, setSelectedMonth] = useState(monthOptions[0]?.val || '2026-08');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -474,25 +475,26 @@ export function MonthlyReportPage({ currentUser }) {
                 {evidenceZipLoading ? 'Packaging ZIP…' : 'Evidence ZIP'}
               </button>
 
-              {/* Bank Statement Attachments Button */}
-              <button
-                onClick={() => {
-                  setShowStatementModal(true);
-                  setStatementError('');
-                  setStatementSuccess('');
-                }}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 hover:text-white border border-indigo-700/50 transition"
-                title="Upload and manage bank statements attached to each bank ledger in the monthly report"
-              >
-                <Paperclip size={13} className="text-indigo-400" />
-                Bank Statements
-                {statementData?.totalStatementsAttached > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded-full bg-indigo-900 border border-indigo-600 text-[10px] text-indigo-200 font-bold">
-                    {statementData.totalStatementsAttached}
-                  </span>
-                )}
-              </button>
             </>
+          )}
+          {canUploadBankStatements && (
+            <button
+              onClick={() => {
+                setShowStatementModal(true);
+                setStatementError('');
+                setStatementSuccess('');
+              }}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 hover:text-white border border-indigo-700/50 transition"
+              title="Upload and manage bank statements attached to each bank ledger in the monthly report"
+            >
+              <Paperclip size={13} className="text-indigo-400" />
+              Bank Statements
+              {statementData?.totalStatementsAttached > 0 && (
+                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-indigo-900 border border-indigo-600 text-[10px] text-indigo-200 font-bold">
+                  {statementData.totalStatementsAttached}
+                </span>
+              )}
+            </button>
           )}
         </div>
       </div>
@@ -644,7 +646,7 @@ export function MonthlyReportPage({ currentUser }) {
                               {fileCount} {fileCount === 1 ? 'Doc' : 'Docs'}
                               {stmtInfo?.pdfCount > 0 ? ` (${stmtInfo.pdfCount} PDF)` : ''}
                             </button>
-                          ) : (
+                          ) : canUploadBankStatements ? (
                             <button
                               onClick={() => {
                                 setStatementAccount(acc.accountId);
@@ -658,6 +660,8 @@ export function MonthlyReportPage({ currentUser }) {
                               <Upload size={10} />
                               Attach
                             </button>
+                          ) : (
+                            <span className="text-slate-600">—</span>
                           )}
                         </td>
                       </tr>
@@ -1005,7 +1009,8 @@ export function MonthlyReportPage({ currentUser }) {
               )}
 
               {/* Upload Form */}
-              <form onSubmit={handleUploadStatement} className="space-y-4 bg-slate-950/40 border border-slate-800 p-4 rounded-xl">
+              {canUploadBankStatements && (
+                <form onSubmit={handleUploadStatement} className="space-y-4 bg-slate-950/40 border border-slate-800 p-4 rounded-xl">
                 <div className="font-semibold text-xs text-slate-200 uppercase tracking-wider flex items-center gap-2">
                   <Upload size={14} className="text-indigo-400" />
                   Upload Statement Document(s)
@@ -1121,7 +1126,8 @@ export function MonthlyReportPage({ currentUser }) {
                     {uploadingStatement ? 'Uploading Statement…' : `Upload & Attach to Account`}
                   </button>
                 </div>
-              </form>
+                </form>
+              )}
 
               {/* Existing Attached Statements List */}
               <div className="space-y-3">
@@ -1134,7 +1140,9 @@ export function MonthlyReportPage({ currentUser }) {
 
                 {(statementData?.accounts || []).filter((a) => a.fileCount > 0).length === 0 ? (
                   <div className="text-center py-8 text-xs text-slate-500 bg-slate-950/20 border border-dashed border-slate-800 rounded-xl">
-                    No bank statements uploaded for {selectedMonth} yet. Use the form above to upload.
+                    {canUploadBankStatements
+                      ? `No bank statements uploaded for ${selectedMonth} yet. Use the form above to upload.`
+                      : `No bank statements uploaded for ${selectedMonth}.`}
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -1201,15 +1209,17 @@ export function MonthlyReportPage({ currentUser }) {
                                       View
                                     </a>
                                   )}
-                                  <button
-                                    onClick={() =>
-                                      handleDeleteStatementFile(acc.attachmentId, file._id)
-                                    }
-                                    className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition"
-                                    title="Delete document"
-                                  >
-                                    <Trash2 size={13} />
-                                  </button>
+                                  {isAdmin(currentUser) && (
+                                    <button
+                                      onClick={() =>
+                                        handleDeleteStatementFile(acc.attachmentId, file._id)
+                                      }
+                                      className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition"
+                                      title="Delete document"
+                                    >
+                                      <Trash2 size={13} />
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             ))}
