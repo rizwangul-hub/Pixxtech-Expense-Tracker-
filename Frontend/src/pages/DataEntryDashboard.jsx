@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { CashCustodianBar } from '../components/CashCustodianBar.jsx';
+import { BankStatementUploadPanel } from '../components/BankStatementUploadPanel.jsx';
 import { RentCollectionModal } from '../components/RentCollectionModal.jsx';
 import { VoucherEntryForm } from '../components/VoucherEntryForm.jsx';
 import { RecentEntriesTable } from '../components/RecentEntriesTable.jsx';
@@ -461,6 +462,18 @@ export const DataEntryDashboard = ({ user }) => {
             Tab D: Internal Transfer
           </button>
 
+          <button
+            onClick={() => { setActiveTab('bank-statements'); setActionMessage({ text: '', type: '' }); }}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+              activeTab === 'bank-statements'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-300'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            Tab E: Bank Statements
+          </button>
+
         </div>
 
         {/* Active Work Tab Content */}
@@ -832,6 +845,8 @@ export const DataEntryDashboard = ({ user }) => {
               </form>
             </div>
           )}
+
+          {activeTab === 'bank-statements' && <BankStatementUploadPanel />}
 
         </div>
 

@@ -908,6 +908,10 @@ export const bankStatementsAPI = {
   getPreviewUrl: (id, fileId) => {
     return `/api/bank-statements/${id}/files/${fileId}`;
   },
+  getStatementFile: async (id, fileId) => {
+    const res = await api.get(`/bank-statements/${id}/files/${fileId}`, { responseType: 'blob' });
+    return res.data;
+  },
 };
 
 // Verification & Temporary Pending Entries API (Sarfraz -> Khurshid Anwar -> Central Ledger)
