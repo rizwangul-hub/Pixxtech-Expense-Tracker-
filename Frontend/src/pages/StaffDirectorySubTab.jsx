@@ -76,6 +76,8 @@ export const StaffDirectorySubTab = ({
     accountTitle: '',
     ibanNumber: '',
     bankName: '',
+    isActive: true,
+    includeInSalary: true,
     initialLoanBalance: '0',
     notes: '',
   });
@@ -104,6 +106,8 @@ export const StaffDirectorySubTab = ({
       accountTitle: '',
       ibanNumber: '',
       bankName: '',
+      isActive: true,
+      includeInSalary: true,
       initialLoanBalance: '0',
       notes: '',
     });
@@ -126,6 +130,8 @@ export const StaffDirectorySubTab = ({
       accountTitle: emp.accountTitle || '',
       ibanNumber: emp.ibanNumber || '',
       bankName: emp.bankName || '',
+      isActive: emp.isActive !== false,
+      includeInSalary: emp.isExcludedFromSalary !== true,
       initialLoanBalance: String(emp.loanBalance ?? 0),
       notes: emp.notes || '',
     });
@@ -152,6 +158,8 @@ export const StaffDirectorySubTab = ({
         accountTitle: formData.accountTitle.trim(),
         ibanNumber: formData.ibanNumber.trim(),
         bankName: formData.bankName.trim(),
+        isActive: formData.isActive,
+        isExcludedFromSalary: !formData.includeInSalary,
         initialLoanBalance: Number(formData.initialLoanBalance) || 0,
         notes: formData.notes.trim(),
       };
@@ -450,6 +458,24 @@ export const StaffDirectorySubTab = ({
                     className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-white font-medium text-xs"
                   />
                 </div>
+                <label className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={formData.isActive}
+                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                    className="h-4 w-4 accent-purple-500"
+                  />
+                  <span className="font-semibold">Active employee</span>
+                </label>
+                <label className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={formData.includeInSalary}
+                    onChange={(e) => setFormData({ ...formData, includeInSalary: e.target.checked })}
+                    className="h-4 w-4 accent-purple-500"
+                  />
+                  <span className="font-semibold">Include in monthly payroll</span>
+                </label>
               </div>
 
               {/* Bank Transfer Details */}

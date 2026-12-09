@@ -142,14 +142,16 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
           const newGross = (r.basicSalary || 0) + numAllow;
           const totDed = (Number(r.loanDeduction) || 0) + (Number(r.lopDeduction) || 0) + (Number(r.otherDeduction) || 0);
           const newNet = Math.max(0, newGross - totDed);
-          const alreadyPaid = Number(r.totalInstallmentsPaid || 0);
+          const alreadyPaidOrPending = Number(r.totalPaidOrPending ?? (
+            Number(r.totalInstallmentsPaid || 0) + Number(r.pendingPaidAmount || 0)
+          ));
           return {
             ...r,
             allowance: val,
             grossSalary: newGross,
             totalDeduction: totDed,
             netPayable: newNet,
-            remainingPayable: Math.max(0, newNet - alreadyPaid),
+            remainingPayable: Math.max(0, newNet - alreadyPaidOrPending),
           };
         }
         return r;
