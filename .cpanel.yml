@@ -2,7 +2,7 @@
 deployment:
   tasks:
     - export REPO_PATH=/home/leabridg/repositories/pak-expense-tracker
-    - export BACKEND_PATH=/home/leabridg/pak-api-app
+    - export BACKEND_PATH=/home/leabridg/pak-api.leabridgecycles.co.uk
     - export FRONTEND_PATH=/home/leabridg/pak.leabridgecycles.co.uk
     - /bin/mkdir -p $BACKEND_PATH/tmp
     - /bin/rsync -a --exclude=.env --exclude=node_modules/ --exclude=tmp/ --exclude=scripts/ --exclude=test/ $REPO_PATH/Backend/ $BACKEND_PATH/
