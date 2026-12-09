@@ -1234,6 +1234,19 @@ export const getFullApiUrl = (endpointPath) => {
 };
 
 // Payroll API
+const parseBlobApiError = async (error) => {
+  const responseData = error.response?.data;
+  if (responseData instanceof Blob) {
+    try {
+      const payload = JSON.parse(await responseData.text());
+      error.message = payload.message || error.message;
+    } catch {
+      // Keep the original request error when the response is not JSON.
+    }
+  }
+  return error;
+};
+
 export const payrollAPI = {
   getMonthlyPayroll: async (params = {}) => {
     const res = await api.get('/staff/payroll', { params });
@@ -1398,16 +1411,20 @@ export const payrollAPI = {
   },
   downloadPendingSalaryBossReportPDF: async (month, params = {}, data = null) => {
     let res;
-    if (data || params.payrollRecords) {
-      res = await api.post('/staff/payroll/boss-pending-report-pdf', data || { month, ...params }, {
-        params: { month, ...params },
-        responseType: 'blob',
-      });
-    } else {
-      res = await api.get('/staff/payroll/boss-pending-report-pdf', {
-        params: { month, ...params },
-        responseType: 'blob',
-      });
+    try {
+      if (data || params.payrollRecords) {
+        res = await api.post('/staff/payroll/boss-pending-report-pdf', data || { month, ...params }, {
+          params: { month, ...params },
+          responseType: 'blob',
+        });
+      } else {
+        res = await api.get('/staff/payroll/boss-pending-report-pdf', {
+          params: { month, ...params },
+          responseType: 'blob',
+        });
+      }
+    } catch (error) {
+      throw await parseBlobApiError(error);
     }
 
     const contentType = res.headers['content-type'] || '';
@@ -1431,16 +1448,20 @@ export const payrollAPI = {
   },
   printPendingSalaryBossReportPDF: async (month, params = {}, data = null) => {
     let res;
-    if (data || params.payrollRecords) {
-      res = await api.post('/staff/payroll/boss-pending-report-pdf', data || { month, ...params }, {
-        params: { month, ...params },
-        responseType: 'blob',
-      });
-    } else {
-      res = await api.get('/staff/payroll/boss-pending-report-pdf', {
-        params: { month, ...params },
-        responseType: 'blob',
-      });
+    try {
+      if (data || params.payrollRecords) {
+        res = await api.post('/staff/payroll/boss-pending-report-pdf', data || { month, ...params }, {
+          params: { month, ...params },
+          responseType: 'blob',
+        });
+      } else {
+        res = await api.get('/staff/payroll/boss-pending-report-pdf', {
+          params: { month, ...params },
+          responseType: 'blob',
+        });
+      }
+    } catch (error) {
+      throw await parseBlobApiError(error);
     }
 
     const contentType = res.headers['content-type'] || '';
