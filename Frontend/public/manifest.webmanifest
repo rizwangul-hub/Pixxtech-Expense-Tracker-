@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Pakistan Expense Tracker",
+  "short_name": "Expense Tracker",
+  "description": "Property finance and expense management portal by Pixx Technologies.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

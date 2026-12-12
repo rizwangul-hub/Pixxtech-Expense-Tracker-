@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff, Download, X } from 'lucide-react';
 import { authAPI } from '../services/api.js';
 import logo from '../assets/image/logo.png';
 
@@ -10,6 +10,40 @@ export const LoginForm = ({ onLoginSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [portalHover, setPortalHover] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(
+    () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone
+  );
+
+  useEffect(() => {
+    const handleInstallPrompt = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const handleInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+      setShowInstallHelp(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) {
+      setShowInstallHelp((visible) => !visible);
+      return;
+    }
+    await installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') setInstallPrompt(null);
+  };
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
@@ -91,6 +125,38 @@ export const LoginForm = ({ onLoginSuccess }) => {
             by Pixx Technologies &bull; Property Funds & Expense Tracking System
           </p>
         </div>
+
+        {!isInstalled && (
+          <div className="mb-5">
+            <button
+              type="button"
+              onClick={handleInstallApp}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100"
+              aria-expanded={showInstallHelp}
+            >
+              <Download className="h-4 w-4" />
+              Install App / Add to Home Screen
+            </button>
+            {showInstallHelp && (
+              <div className="relative mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 pr-9 text-xs leading-relaxed text-slate-700">
+                <button
+                  type="button"
+                  onClick={() => setShowInstallHelp(false)}
+                  className="absolute right-2 top-2 rounded p-1 text-slate-500 hover:bg-slate-200"
+                  aria-label="Close install instructions"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <p className="font-bold text-slate-900">Create an app shortcut</p>
+                <p className="mt-1">
+                  {window.navigator.userAgent.includes('iPhone') || window.navigator.userAgent.includes('iPad')
+                    ? 'In Safari, tap Share, then choose “Add to Home Screen”.'
+                    : 'Open your browser menu (⋮ or Share) and choose “Install app” or “Add to Home screen”.'}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-bold flex items-start gap-2.5">
