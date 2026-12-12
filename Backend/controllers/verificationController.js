@@ -1147,6 +1147,19 @@ export const updatePendingEntry = async (req, res) => {
  * @route   POST /api/verification/:id/verify
  * @access  Private (VERIFICATION_MANAGER, ADMIN, ADMIN_PUBLISHER)
  */
+export const VERIFICATION_LOCK_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * A verification lock older than five minutes (or with no start time) belongs to a
+ * request that can no longer be running.
+ */
+export const isVerificationLockStale = (startedAt, now = new Date()) => {
+  if (!startedAt) return true;
+  const startedMs = new Date(startedAt).getTime();
+  if (Number.isNaN(startedMs)) return true;
+  return now.getTime() - startedMs > VERIFICATION_LOCK_STALE_MS;
+};
+
 export const verifyEntry = async (req, res) => {
   let postedTransaction = null;
   let postedRentReceived = null;
@@ -1160,7 +1173,9 @@ export const verifyEntry = async (req, res) => {
       return apiError(res, 'Invalid entry ID.', 400);
     }
 
-    const existingEntry = await PendingEntry.findById(id).select('status entryType').lean();
+    const existingEntry = await PendingEntry.findById(id)
+      .select('status entryType voucherNo verificationInProgress verificationStartedAt')
+      .lean();
     if (!existingEntry) {
       return apiError(res, 'Pending entry not found.', 404);
     }
@@ -1179,6 +1194,38 @@ export const verifyEntry = async (req, res) => {
 
     if (existingEntry.status === 'REJECTED') {
       return apiError(res, 'Cannot verify an entry that has already been rejected.', 400);
+    }
+
+    // A verification interrupted by a server restart or crash never reaches the
+    // lock release below, which leaves the entry locked forever. Release such a
+    // lock once it is old, unless something was already posted for this voucher.
+    if (
+      existingEntry.verificationInProgress === true &&
+      isVerificationLockStale(existingEntry.verificationStartedAt)
+    ) {
+      const postedSince = existingEntry.voucherNo && await Transaction.findOne({
+        voucherNo: existingEntry.voucherNo,
+        ...(existingEntry.verificationStartedAt
+          ? { createdAt: { $gte: existingEntry.verificationStartedAt } }
+          : {}),
+      })
+        .select('_id')
+        .lean();
+      if (postedSince) {
+        return apiError(
+          res,
+          `Voucher #${existingEntry.voucherNo} may already be posted from an interrupted verification. Check the ledger before verifying it again.`,
+          409
+        );
+      }
+      await PendingEntry.updateOne(
+        {
+          _id: id,
+          verificationInProgress: true,
+          verificationStartedAt: existingEntry.verificationStartedAt ?? null,
+        },
+        { $set: { verificationInProgress: false, verificationStartedAt: null } }
+      );
     }
 
     entry = await PendingEntry.findOneAndUpdate(
