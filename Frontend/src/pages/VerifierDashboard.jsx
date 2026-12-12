@@ -627,10 +627,27 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
         loadData(false, { filterType, filterStatus });
       }
     } catch (err) {
-      setFeedback({
-        message: err.response?.data?.message || err.message || 'Verification failed.',
-        type: 'error',
-      });
+      const errorMessage = err.response?.data?.message || err.message || 'Verification failed.';
+      if (
+        err.response?.status === 400 &&
+        /already been verified and posted/i.test(errorMessage)
+      ) {
+        const remainingEntries = (verifierDataCache.pendingEntries || []).filter(
+          (entry) => entry._id !== entryId
+        );
+        verifierDataCache = { ...verifierDataCache, pendingEntries: remainingEntries };
+        setPendingEntries((prev) => prev.filter((entry) => entry._id !== entryId));
+        setFeedback({
+          message: 'This entry was already verified and posted. It has been removed from the pending list; check the Verified tab.',
+          type: 'success',
+        });
+        loadData(false, { filterType, filterStatus });
+      } else {
+        setFeedback({
+          message: errorMessage,
+          type: 'error',
+        });
+      }
     } finally {
       setSavingEntryId(null);
     }
