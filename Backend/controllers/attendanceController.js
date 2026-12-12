@@ -57,6 +57,9 @@ export const getDefaultShiftOpeningTime = (emp, dateStr) => {
 
   // IT Office staff
   if (dept === 'IT Office') {
+    if (name.includes('samina')) {
+      return '14:00';
+    }
     if (emp?.shiftOpeningTime) return emp.shiftOpeningTime;
     if (name.includes('saeed') || name.includes('faiz') || name.includes('naveed')) {
       return '13:00';
@@ -69,9 +72,6 @@ export const getDefaultShiftOpeningTime = (emp, dateStr) => {
     }
     if (name.includes('rafey') || name.includes('abdul rafey')) {
       return '17:00';
-    }
-    if (name.includes('samina')) {
-      return '14:00';
     }
     if (name.includes('gulzaib')) {
       return '13:00';
@@ -144,6 +144,10 @@ export const getDailyAttendance = async (req, res) => {
       const att = attMap.get(emp._id.toString());
       const defaultShift = getDefaultShiftOpeningTime(emp, dateStr);
       let shiftOpeningTime = att?.shiftOpeningTime || defaultShift;
+
+      if (emp.department === 'IT Office' && emp.name?.toLowerCase().includes('samina')) {
+        shiftOpeningTime = defaultShift;
+      }
 
       // If an attendance was saved with the old 12:30 default for a date >= 2026-10-26 for Bahria Town Office,
       // upgrade to the new default (14:30 on Friday, 13:30 on other days)

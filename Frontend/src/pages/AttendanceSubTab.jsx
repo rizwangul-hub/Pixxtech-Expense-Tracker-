@@ -149,7 +149,7 @@ export const getDefaultShiftOpeningTime = (row, dateStr) => {
       return row?.shiftOpeningTime && row.shiftOpeningTime !== '16:00' ? row.shiftOpeningTime : '17:00';
     }
     if (itName.includes('samina')) {
-      return row?.shiftOpeningTime || '14:00';
+      return '14:00';
     }
     if (itName.includes('gulzaib')) {
       return row?.shiftOpeningTime || '13:00';

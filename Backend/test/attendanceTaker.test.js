@@ -95,6 +95,17 @@ test('Bahria Town shift uses the Friday 14:30 rule', () => {
   assert.equal(saturday.update.lateMinutes, 65);
 });
 
+test('Samina Iqbal shift stays at 14:00 despite stale employee or attendance times', () => {
+  const emp = it('Samina Iqbal', { shiftOpeningTime: '12:30' });
+  const row = buildSheetRow(
+    emp,
+    { shiftOpeningTime: '12:30', arrivalTime: '14:10', status: 'PRESENT' },
+    '2026-12-12'
+  );
+  assert.equal(row.shiftOpeningTime, '14:00');
+  assert.equal(row.lateMinutes, 0);
+});
+
 test('mark validation rejects bad or future times and unknown actions', () => {
   const emp = it('Sawera', { shiftOpeningTime: '15:00' });
   const base = { emp, existing: null, dateStr: '2026-12-12', nowTime: '15:10' };

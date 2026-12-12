@@ -126,6 +126,9 @@ export const employeeOrderIndex = (name, officeKey) => {
 /** Shift start for a row, matching the HR Staff Attendance daily view. */
 export const resolveShiftOpeningTime = (emp, att, dateStr) => {
   const defaultShift = getDefaultShiftOpeningTime(emp, dateStr);
+  if (emp.department === 'IT Office' && emp.name?.toLowerCase().includes('samina')) {
+    return defaultShift;
+  }
   let shift = att?.shiftOpeningTime || defaultShift;
   if (dateStr >= '2026-10-26' && isBahriaTownEmployee(emp) && shift === '12:30') {
     shift = defaultShift;
