@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildMarkUpdate,
+  buildSheetRow,
+  filterOfficeEmployees,
+  getEmployeeOffice,
+  getPakistanNow,
+  resolveOffice,
+  summarizeRows,
+} from '../services/attendanceTakerService.js';
+import { buildAttendancePdfHtml, formatLateLabel } from '../controllers/attendanceTakerController.js';
+import { isAttendanceTakerPath } from '../middleware/auth.js';
+
+const it = (name, extra = {}) => ({ _id: `id-${name}`, name, designation: 'Developer', department: 'IT Office', ...extra });
+const bahria = (name, extra = {}) => ({ _id: `id-${name}`, name, designation: 'Accountant', department: 'Bahria Town Office', ...extra });
+
+test('attendance taker can only reach attendance and session endpoints', () => {
+  assert.equal(isAttendanceTakerPath('/api/staff/attendance/taker/sheet?office=BAHRIA'), true);
+  assert.equal(isAttendanceTakerPath('/api/staff/attendance/taker/mark'), true);
+  assert.equal(isAttendanceTakerPath('/api/auth/me'), true);
+  assert.equal(isAttendanceTakerPath('/api/auth/logout'), true);
+  assert.equal(isAttendanceTakerPath('/api/staff/attendance/daily'), false);
+  assert.equal(isAttendanceTakerPath('/api/staff/payroll/monthly'), false);
+  assert.equal(isAttendanceTakerPath('/api/staff'), false);
+  assert.equal(isAttendanceTakerPath('/api/transactions'), false);
+  assert.equal(isAttendanceTakerPath('/api/auth/me/../../transactions'), false);
+  assert.equal(isAttendanceTakerPath('/api/staff/attendance/taker/../../payroll/monthly'), false);
+  assert.equal(isAttendanceTakerPath('/api/staff/attendance/taker/%2e%2e/daily'), false);
+});
+
+test('employees are split into Amin Park (IT Office) and Bahria Town offices', () => {
+  assert.equal(getEmployeeOffice(it('Samina Iqbal')), 'AMIN_PARK');
+  assert.equal(getEmployeeOffice(bahria('Sarfraz Khan')), 'BAHRIA');
+  assert.equal(getEmployeeOffice({ name: 'Rider', designation: 'Admin Rider', department: 'Admin Rider' }), 'BAHRIA');
+  assert.equal(getEmployeeOffice({ name: 'Zaffar Hussain', designation: 'Driver', department: '4A Home' }), 'BAHRIA');
+  assert.equal(getEmployeeOffice({ name: 'Guard', designation: 'Security Guard', department: '4A Home' }), null);
+  assert.equal(resolveOffice('amin_park').department, 'IT Office');
+  assert.equal(resolveOffice('nowhere'), null);
+});
+
+test('office list hides staff who had not joined yet and keeps the HR order', () => {
+  const list = filterOfficeEmployees(
+    [
+      it('Gulzaib Hamid'),
+      it('Samina Iqbal'),
+      it('New Joiner', { joiningDate: new Date('2026-12-20T00:00:00Z') }),
+      bahria('Sarfraz Khan'),
+    ],
+    'AMIN_PARK',
+    '2026-12-12'
+  );
+  assert.deepEqual(list.map((e) => e.name), ['Samina Iqbal', 'Gulzaib Hamid']);
+});
+
+test('Pakistan time is UTC+5', () => {
+  assert.deepEqual(getPakistanNow(new Date('2026-12-12T20:10:00Z')), { dateStr: '2026-12-13', time: '01:10' });
+});
+
+test('time in after the 15-minute grace period counts late minutes', () => {
+  const emp = it('Samina Iqbal', { shiftOpeningTime: '14:00' });
+  const onTime = buildMarkUpdate({ action: 'IN', emp, existing: null, dateStr: '2026-12-12', nowTime: '14:15' });
+  assert.equal(onTime.update.status, 'PRESENT');
+  assert.equal(onTime.update.arrivalTime, '14:15');
+  assert.equal(onTime.update.lateMinutes, 0);
+
+  const late = buildMarkUpdate({ action: 'IN', emp, existing: null, dateStr: '2026-12-12', nowTime: '14:42' });
+  assert.equal(late.update.status, 'LATE');
+  assert.equal(late.update.lateMinutes, 27);
+});
+
+test('Bahria Town shift uses the Friday 14:30 rule', () => {
+  const emp = bahria('Sarfraz Khan');
+  // 2026-12-11 is a Friday
+  const friday = buildMarkUpdate({ action: 'IN', emp, existing: null, dateStr: '2026-12-11', nowTime: '14:50' });
+  assert.equal(friday.update.shiftOpeningTime, '14:30');
+  assert.equal(friday.update.lateMinutes, 5);
+  const saturday = buildMarkUpdate({ action: 'IN', emp, existing: null, dateStr: '2026-12-12', nowTime: '14:50' });
+  assert.equal(saturday.update.shiftOpeningTime, '13:30');
+  assert.equal(saturday.update.lateMinutes, 65);
+});
+
+test('mark validation rejects bad or future times and unknown actions', () => {
+  const emp = it('Sawera', { shiftOpeningTime: '15:00' });
+  const base = { emp, existing: null, dateStr: '2026-12-12', nowTime: '15:10' };
+  assert.match(buildMarkUpdate({ ...base, action: 'IN', arrivalTime: '25:00' }).error, /HH:mm/);
+  assert.match(buildMarkUpdate({ ...base, action: 'IN', arrivalTime: '16:00' }).error, /later than/);
+  assert.match(buildMarkUpdate({ ...base, action: 'NOPE' }).error, /Unknown/);
+  assert.deepEqual(buildMarkUpdate({ ...base, action: 'CLEAR' }), { clear: true });
+  const absent = buildMarkUpdate({ ...base, action: 'ABSENT' });
+  assert.equal(absent.update.arrivalTime, '');
+  assert.equal(absent.update.lateMinutes, 0);
+});
+
+test('sheet rows and summary count each status', () => {
+  const dateStr = '2026-12-12';
+  const rows = [
+    buildSheetRow(it('A', { shiftOpeningTime: '13:00' }), { arrivalTime: '13:05', status: 'PRESENT' }, dateStr),
+    buildSheetRow(it('B', { shiftOpeningTime: '13:00' }), { arrivalTime: '13:40', status: 'PRESENT' }, dateStr),
+    buildSheetRow(it('C', { shiftOpeningTime: '13:00' }), { status: 'ABSENT' }, dateStr),
+    buildSheetRow(it('D', { shiftOpeningTime: '13:00' }), null, dateStr),
+  ];
+  assert.deepEqual(rows.map((r) => r.status), ['PRESENT', 'LATE', 'ABSENT', 'NOT_MARKED']);
+  const summary = summarizeRows(rows);
+  assert.equal(summary.onTime, 1);
+  assert.equal(summary.late, 1);
+  assert.equal(summary.absent, 1);
+  assert.equal(summary.notMarked, 1);
+  assert.equal(summary.totalLateMinutes, 25);
+});
+
+test('attendance PDF html escapes names and shows late time', () => {
+  const html = buildAttendancePdfHtml({
+    officeLabel: 'Amin Park Office',
+    dateStr: '2026-12-12',
+    rows: [{ name: '<b>X</b>', designation: 'Dev', shiftOpeningTime: '13:00', arrivalTime: '14:20', status: 'LATE', lateMinutes: 65, remarks: '' }],
+    summary: { total: 1, onTime: 0, late: 1, halfDay: 0, absent: 0, leave: 0, notMarked: 0, totalLateMinutes: 65 },
+    generatedBy: 'Usman',
+    generatedAt: '2026-12-12 3:00 PM',
+  });
+  assert.ok(html.includes('&lt;b&gt;X&lt;/b&gt;'));
+  assert.ok(html.includes('2:20 PM'));
+  assert.ok(html.includes('1h 5m'));
+  assert.ok(html.includes('Saturday, 12 December 2026'));
+  assert.equal(formatLateLabel(0), '—');
+});

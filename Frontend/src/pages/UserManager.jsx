@@ -686,6 +686,7 @@ export function UserManager({ currentUser }) {
               <option value="ALL">All Roles</option>
               <option value="ADMIN">ADMIN / ADMIN_PUBLISHER</option>
               <option value="DATA_ENTRY">DATA_ENTRY / Accountant</option>
+              <option value="ATTENDANCE_TAKER">ATTENDANCE_TAKER / Attendance</option>
             </select>
           </div>
 
@@ -759,6 +760,7 @@ export function UserManager({ currentUser }) {
                 (Array.isArray(users) ? users : []).map((u) => {
                   const isCurrent = u._id === currentUser?.id || u._id === currentUser?._id;
                   const isUserAdmin = u.role === 'ADMIN' || u.role === 'ADMIN_PUBLISHER';
+                  const isAttendanceTaker = u.role === 'ATTENDANCE_TAKER';
 
                   return (
                     <tr
@@ -784,10 +786,12 @@ export function UserManager({ currentUser }) {
                           className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded border whitespace-nowrap ${
                             isUserAdmin
                               ? 'bg-indigo-950 text-indigo-300 border-indigo-700/60'
+                              : isAttendanceTaker
+                              ? 'bg-amber-950 text-amber-300 border-amber-700/60'
                               : 'bg-teal-950 text-teal-300 border-teal-700/60'
                           }`}
                         >
-                          {isUserAdmin ? 'ADMIN' : 'ACCOUNTANT'}
+                          {isUserAdmin ? 'ADMIN' : isAttendanceTaker ? 'ATTENDANCE' : 'ACCOUNTANT'}
                         </span>
                       </td>
 
@@ -1627,6 +1631,7 @@ export function UserManager({ currentUser }) {
                 >
                   <option value="DATA_ENTRY">ACCOUNTANT (DATA_ENTRY — voucher entry & rent collection)</option>
                   <option value="ADMIN">ADMIN (Full audit, report export & user management)</option>
+                  <option value="ATTENDANCE_TAKER">ATTENDANCE TAKER (office attendance only, mobile screen)</option>
                 </select>
                 {createFormErrors.role && (
                   <p className="text-rose-400 text-[11px] mt-1">{createFormErrors.role}</p>

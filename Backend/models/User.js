@@ -33,8 +33,8 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ['ADMIN', 'DATA_ENTRY', 'ADMIN_PUBLISHER', 'VERIFIER', 'VERIFICATION_MANAGER'],
-        message: 'Role must be ADMIN, DATA_ENTRY, ADMIN_PUBLISHER, VERIFIER, or VERIFICATION_MANAGER',
+        values: ['ADMIN', 'DATA_ENTRY', 'ADMIN_PUBLISHER', 'VERIFIER', 'VERIFICATION_MANAGER', 'ATTENDANCE_TAKER'],
+        message: 'Role must be ADMIN, DATA_ENTRY, ADMIN_PUBLISHER, VERIFIER, VERIFICATION_MANAGER, or ATTENDANCE_TAKER',
       },
       default: 'DATA_ENTRY',
       required: true,

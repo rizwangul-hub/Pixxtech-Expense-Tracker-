@@ -41,6 +41,20 @@ const attendanceSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    markedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    markedByName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    markedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

@@ -24,6 +24,7 @@ const AdminPublisherDashboard = lazy(() => import('./pages/AdminPublisherDashboa
 const VerifierDashboard = lazy(() => import('./pages/VerifierDashboard.jsx').then((m) => ({ default: m.VerifierDashboard })));
 const StaffPage = lazy(() => import('./pages/StaffPage.jsx').then((m) => ({ default: m.StaffPage })));
 const MessagesCallsPage = lazy(() => import('./pages/MessagesCallsPage.jsx').then((m) => ({ default: m.MessagesCallsPage })));
+const AttendanceTakerApp = lazy(() => import('./pages/AttendanceTakerApp.jsx').then((m) => ({ default: m.AttendanceTakerApp })));
 const DatabaseBackupSection = lazy(() => import('./components/DatabaseBackupSection.jsx').then((m) => ({ default: m.DatabaseBackupSection })));
 import { LoginForm } from './components/LoginForm.jsx';
 import { CommunicationsProvider, canUseCommunications } from './communications/CommunicationsProvider.jsx';
@@ -256,6 +257,15 @@ function AppContent() {
   // Unauthenticated user -> Login view
   if (!user) {
     return <LoginForm onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  // Attendance takers only ever see the mobile attendance screen
+  if (user.role === 'ATTENDANCE_TAKER') {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+        <AttendanceTakerApp user={user} onLogout={handleLogout} />
+      </Suspense>
+    );
   }
 
   // Main Application Layout View Switching

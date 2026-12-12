@@ -76,6 +76,15 @@ export const protect = async (req, res, next) => {
       User.updateOne({ _id: user._id }, { $set: { lastActiveAt: new Date(nowMs) } }).catch(() => {});
     }
 
+    // Attendance takers may only use their own attendance screen and session endpoints.
+    // Many staff/finance routes only check for a valid login, so this is enforced here.
+    if (user.role === ROLES.ATTENDANCE_TAKER && !isAttendanceTakerPath(req.originalUrl)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. Attendance takers can only access attendance.',
+      });
+    }
+
     req.user = user;
     next();
   } catch (error) {
@@ -96,7 +105,27 @@ export const ROLES = Object.freeze({
   VERIFICATION_MANAGER: 'VERIFICATION_MANAGER',
   DATA_ENTRY: 'DATA_ENTRY',
   ADMIN_PUBLISHER: 'ADMIN_PUBLISHER', // Kept for backward compatibility
+  ATTENDANCE_TAKER: 'ATTENDANCE_TAKER', // Office attendance only (no finance or salary access)
 });
+
+const ATTENDANCE_TAKER_ALLOWED_PREFIXES = [
+  '/api/auth/me',
+  '/api/auth/logout',
+  '/api/auth/heartbeat',
+  '/api/staff/attendance/taker/',
+];
+
+/**
+ * Paths an ATTENDANCE_TAKER may call. Compared against the path only (query string removed).
+ */
+export const isAttendanceTakerPath = (originalUrl = '') => {
+  const pathOnly = String(originalUrl).split('?')[0].replace(/\/{2,}/g, '/');
+  // Refuse dot segments (raw or encoded) so a prefix match cannot be walked out of.
+  if (/(^|\/)\.{1,2}(\/|$)|%2e|%2f|\\/i.test(pathOnly)) return false;
+  return ATTENDANCE_TAKER_ALLOWED_PREFIXES.some((prefix) =>
+    prefix.endsWith('/') ? pathOnly.startsWith(prefix) : pathOnly === prefix
+  );
+};
 
 /**
  * Granular Permissions Architecture
@@ -155,6 +184,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.VIEW_FINANCIALS,
     PERMISSIONS.EXPORT_REPORTS,
   ],
+  ATTENDANCE_TAKER: [],
 });
 
 /**

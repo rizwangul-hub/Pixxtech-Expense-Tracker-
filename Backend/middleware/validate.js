@@ -49,9 +49,9 @@ export const validateCreateUser = (req, res, next) => {
     errors.password = 'Password must be at least 6 characters long.';
   }
 
-  const validRoles = ['ADMIN', 'DATA_ENTRY'];
+  const validRoles = ['ADMIN', 'DATA_ENTRY', 'ATTENDANCE_TAKER'];
   if (!role || !validRoles.includes(role)) {
-    errors.role = 'Role must be either ADMIN or DATA_ENTRY.';
+    errors.role = 'Role must be ADMIN, DATA_ENTRY or ATTENDANCE_TAKER.';
   }
 
   if (Object.keys(errors).length > 0) {

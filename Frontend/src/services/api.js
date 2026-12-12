@@ -1215,6 +1215,44 @@ export const attendanceAPI = {
   },
 };
 
+// Office attendance taking (mobile screen for ATTENDANCE_TAKER)
+export const attendanceTakerAPI = {
+  getSheet: async ({ office, date } = {}) => {
+    const res = await api.get('/staff/attendance/taker/sheet', { params: { office, date } });
+    return res.data;
+  },
+  mark: async ({ office, employeeId, action, arrivalTime }) => {
+    const res = await api.post('/staff/attendance/taker/mark', { office, employeeId, action, arrivalTime });
+    return res.data;
+  },
+  downloadPdf: async ({ office, date, fileName }) => {
+    let res;
+    try {
+      res = await api.get('/staff/attendance/taker/pdf', { params: { office, date }, responseType: 'blob' });
+    } catch (error) {
+      const data = error?.response?.data;
+      if (typeof Blob !== 'undefined' && data instanceof Blob) {
+        let message = error.message;
+        try {
+          message = JSON.parse(await data.text())?.message || message;
+        } catch {
+          // keep the original message
+        }
+        throw new Error(message);
+      }
+      throw error;
+    }
+    const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fileName || `Attendance_${office}_${date}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+  },
+};
+
 export const getFullApiUrl = (endpointPath) => {
   const token = localStorage.getItem('token');
   const cleanPath = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;

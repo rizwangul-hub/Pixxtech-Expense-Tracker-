@@ -9,6 +9,7 @@ export const ROLES = Object.freeze({
   VERIFICATION_MANAGER: 'VERIFICATION_MANAGER',
   DATA_ENTRY: 'DATA_ENTRY',
   ADMIN_PUBLISHER: 'ADMIN_PUBLISHER', // Legacy compatibility
+  ATTENDANCE_TAKER: 'ATTENDANCE_TAKER', // Office attendance only
 });
 
 export const PERMISSIONS = Object.freeze({

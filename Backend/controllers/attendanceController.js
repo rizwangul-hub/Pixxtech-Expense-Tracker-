@@ -95,7 +95,7 @@ export const getDefaultShiftOpeningTime = (emp, dateStr) => {
  * If arrival <= shiftOpeningTime + 15 minutes (e.g. 13:30 shift, arrived <= 13:45), late = 0 mins.
  * If arrival > shiftOpeningTime + 15 minutes (e.g. 13:50), late = arrival - (shiftStart + 15) = 5 mins.
  */
-const calculateLateMinutes = (arrivalTime, shiftOpeningTime) => {
+export const calculateLateMinutes = (arrivalTime, shiftOpeningTime) => {
   if (!arrivalTime || !shiftOpeningTime) return 0;
   const [openH, openM] = shiftOpeningTime.split(':').map(Number);
   const [arrH, arrM] = arrivalTime.split(':').map(Number);
