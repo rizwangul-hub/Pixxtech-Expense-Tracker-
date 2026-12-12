@@ -22,7 +22,7 @@ Backend/backups/*.zip
 Backend/backups/
 
 # Production builds
-Frontend/dist/
+# Frontend/dist is committed for the cPanel deploy (see Frontend/.gitignore)
 dist/
 .vercel/
 
