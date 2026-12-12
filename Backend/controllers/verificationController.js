@@ -787,11 +787,35 @@ export const updatePendingEntry = async (req, res) => {
       entry.markModified('entryData');
     } else if (entry.entryType === 'SALARY') {
       const grossSalary = updates.grossSalary !== undefined ? round2(Number(updates.grossSalary)) : undefined;
+      const allowance = updates.allowance !== undefined ? round2(Number(updates.allowance)) : undefined;
+      const allowanceReason = updates.allowanceReason !== undefined ? String(updates.allowanceReason).trim() : undefined;
       const loanDeduction = updates.loanDeduction !== undefined ? round2(Number(updates.loanDeduction)) : undefined;
       const lopDeduction = updates.lopDeduction !== undefined ? round2(Number(updates.lopDeduction)) : undefined;
       const otherDeduction = updates.otherDeduction !== undefined ? round2(Number(updates.otherDeduction)) : undefined;
+      if (allowance !== undefined && (!Number.isFinite(allowance) || allowance < 0)) {
+        return apiError(res, 'Allowance must be a non-negative number.', 400);
+      }
 
-      const currentGross = grossSalary !== undefined ? grossSalary : Number(entry.entryData?.payrollSnapshot?.grossSalary ?? entry.amount ?? 0);
+      const payrollId = entry.entryData?.payrollId;
+      const employeeId = entry.tenantId || entry.entryData?.employeeId;
+      const month = entry.rentMonth || entry.entryData?.month;
+      let pDoc = null;
+      if (payrollId && mongoose.Types.ObjectId.isValid(payrollId)) {
+        pDoc = await Payroll.findById(payrollId);
+      }
+      if (!pDoc && employeeId && month) {
+        pDoc = await Payroll.findOne({ employeeId, payrollMonth: month });
+      }
+
+      const snapshot = entry.entryData?.payrollSnapshot || {};
+      const currentAllowance = Number(snapshot.allowance ?? pDoc?.allowance ?? 0);
+      const savedGross = Number(snapshot.grossSalary ?? pDoc?.grossSalary ?? entry.amount ?? 0);
+      const updatedGrossSalary = grossSalary !== undefined
+        ? grossSalary
+        : allowance !== undefined
+          ? round2(Math.max(0, savedGross + allowance - currentAllowance))
+          : undefined;
+      const currentGross = updatedGrossSalary !== undefined ? updatedGrossSalary : savedGross;
       const currentLoan = loanDeduction !== undefined ? loanDeduction : Number(entry.entryData?.loanDeduction ?? entry.entryData?.payrollSnapshot?.loanDeduction ?? 0);
       const currentLop = lopDeduction !== undefined ? lopDeduction : Number(entry.entryData?.payrollSnapshot?.lopDeduction ?? 0);
       const currentOther = otherDeduction !== undefined ? otherDeduction : Number(entry.entryData?.payrollSnapshot?.otherDeduction ?? 0);
@@ -803,7 +827,9 @@ export const updatePendingEntry = async (req, res) => {
       if (!entry.entryData) entry.entryData = {};
       if (!entry.entryData.payrollSnapshot) entry.entryData.payrollSnapshot = {};
 
-      if (grossSalary !== undefined) entry.entryData.payrollSnapshot.grossSalary = grossSalary;
+      if (updatedGrossSalary !== undefined) entry.entryData.payrollSnapshot.grossSalary = updatedGrossSalary;
+      if (allowance !== undefined) entry.entryData.payrollSnapshot.allowance = allowance;
+      if (allowanceReason !== undefined) entry.entryData.payrollSnapshot.allowanceReason = allowanceReason;
       if (loanDeduction !== undefined) {
         entry.entryData.loanDeduction = loanDeduction;
         entry.entryData.payrollSnapshot.loanDeduction = loanDeduction;
@@ -818,17 +844,6 @@ export const updatePendingEntry = async (req, res) => {
         entry.amount = round2(Number(updates.amount));
       }
 
-      // Also sync to linked Payroll document
-      const payrollId = entry.entryData?.payrollId;
-      const employeeId = entry.tenantId || entry.entryData?.employeeId;
-      const month = entry.rentMonth || entry.entryData?.month;
-      let pDoc = null;
-      if (payrollId && mongoose.Types.ObjectId.isValid(payrollId)) {
-        pDoc = await Payroll.findById(payrollId);
-      }
-      if (!pDoc && employeeId && month) {
-        pDoc = await Payroll.findOne({ employeeId, payrollMonth: month });
-      }
       if (pDoc) {
         if (paidFromAcc && mongoose.Types.ObjectId.isValid(paidFromAcc)) {
           const accObj = await Account.findById(paidFromAcc).select('name');
@@ -837,7 +852,9 @@ export const updatePendingEntry = async (req, res) => {
             pDoc.paidFromAccountName = accObj.name;
           }
         }
-        if (grossSalary !== undefined) pDoc.grossSalary = grossSalary;
+        if (updatedGrossSalary !== undefined) pDoc.grossSalary = updatedGrossSalary;
+        if (allowance !== undefined) pDoc.allowance = allowance;
+        if (allowanceReason !== undefined) pDoc.allowanceReason = allowanceReason;
         if (loanDeduction !== undefined) pDoc.loanDeduction = loanDeduction;
         if (lopDeduction !== undefined) pDoc.lopDeduction = lopDeduction;
         if (otherDeduction !== undefined) pDoc.otherDeduction = otherDeduction;
@@ -1520,6 +1537,8 @@ export const verifyEntry = async (req, res) => {
         const snapshot = entry.entryData?.payrollSnapshot;
         if (snapshot) {
           if (snapshot.grossSalary) pDoc.grossSalary = Number(snapshot.grossSalary);
+          if (snapshot.allowance !== undefined) pDoc.allowance = Number(snapshot.allowance);
+          if (snapshot.allowanceReason !== undefined) pDoc.allowanceReason = snapshot.allowanceReason;
           if (snapshot.loanDeduction !== undefined) pDoc.loanDeduction = Number(snapshot.loanDeduction);
           if (snapshot.lopDeduction !== undefined) pDoc.lopDeduction = Number(snapshot.lopDeduction);
           if (snapshot.otherDeduction !== undefined) pDoc.otherDeduction = Number(snapshot.otherDeduction);

@@ -699,6 +699,7 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
     const isSalary = entry.entryType === 'SALARY';
     const salary = entry.salaryDetails || entry.entryData?.payrollSnapshot || {};
     const gross = Number(salary.grossSalary ?? (isSalary ? entry.amount : 0));
+    const allowance = Number(salary.allowance || 0);
     const loanDed = Number(salary.loanDeduction ?? entry.entryData?.loanDeduction ?? 0);
     const lopDed = Number(salary.lopDeduction || 0);
     const otherDed = Number(salary.otherDeduction || 0);
@@ -742,6 +743,7 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
       attachments: existingAtts,
       // Salary-specific fields
       grossSalary: gross,
+      allowance,
       loanDeduction: loanDed,
       lopDeduction: lopDed,
       otherDeduction: otherDed,
@@ -766,6 +768,14 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
   const handleSalaryFieldChange = (field, value) => {
     setEditForm((prev) => {
       const updated = { ...prev, [field]: value };
+      if (field === 'allowance') {
+        const previousAllowance = Number(prev.allowance || 0);
+        const newAllowance = Number(value || 0);
+        updated.grossSalary = Math.max(
+          0,
+          Number(prev.grossSalary || 0) + newAllowance - previousAllowance
+        );
+      }
       const g = Number(updated.grossSalary || 0);
       const loan = Number(updated.loanDeduction || 0);
       const lop = Number(updated.lopDeduction || 0);
@@ -879,6 +889,7 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                   salaryDetails: e.entryType === 'SALARY' ? {
                     ...(e.salaryDetails || {}),
                     grossSalary: Number(editForm.grossSalary) || e.salaryDetails?.grossSalary,
+                    allowance: Number(editForm.allowance),
                     loanDeduction: Number(editForm.loanDeduction) ?? e.salaryDetails?.loanDeduction,
                     lopDeduction: Number(editForm.lopDeduction) ?? e.salaryDetails?.lopDeduction,
                     otherDeduction: Number(editForm.otherDeduction) ?? e.salaryDetails?.otherDeduction,
@@ -2540,7 +2551,7 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     <div>
                       <label className="block text-[11px] text-slate-400 font-semibold mb-1">Gross Salary</label>
                       <input
@@ -2550,6 +2561,18 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                         value={editForm.grossSalary}
                         onChange={(e) => handleSalaryFieldChange('grossSalary', e.target.value)}
                         className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-emerald-400 font-semibold mb-1">Allowance</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={editForm.allowance}
+                        onChange={(e) => handleSalaryFieldChange('allowance', e.target.value)}
+                        className="w-full bg-slate-900 border border-emerald-800/60 rounded-lg px-2.5 py-1.5 text-emerald-300 font-mono text-xs"
                       />
                     </div>
 
