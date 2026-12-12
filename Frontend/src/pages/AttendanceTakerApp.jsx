@@ -132,7 +132,7 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
             <input
               type="time"
               required
-              value={editTime}
+              value={editTime || row.shiftOpeningTime || ''}
               onChange={(e) => setEditTime(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-base font-semibold text-white"
               aria-label={`Actual arrival time for ${row.name}`}
@@ -141,8 +141,8 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
           <div className="grid grid-cols-[1fr_auto_auto] gap-2">
             <button
               type="button"
-              disabled={saving || !editTime}
-              onClick={() => run('IN', editTime)}
+              disabled={saving || !(editTime || row.shiftOpeningTime)}
+              onClick={() => run('IN', editTime || row.shiftOpeningTime)}
               className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white-keep active:scale-[0.98] disabled:opacity-60"
             >
               <Clock size={16} /> {saving ? 'Saving…' : 'Save time in'}
