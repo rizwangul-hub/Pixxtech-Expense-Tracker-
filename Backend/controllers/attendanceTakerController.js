@@ -8,7 +8,7 @@ import {
   filterOfficeEmployees,
   formatLongDate,
   formatTime12h,
-  getEmployeeOffice,
+  isAttendanceEligibleForOffice,
   getPakistanNow,
   isValidDateStr,
   resolveOffice,
@@ -88,7 +88,7 @@ export const markTakerAttendance = async (req, res) => {
     const emp = await Employee.findById(employeeId)
       .select('name designation department joiningDate shiftOpeningTime isActive')
       .lean();
-    if (!emp || !emp.isActive || getEmployeeOffice(emp) !== office.key) {
+    if (!emp || !emp.isActive || !isAttendanceEligibleForOffice(emp, office.key)) {
       return apiError(res, `This employee is not on the ${office.label} list.`, 404);
     }
 

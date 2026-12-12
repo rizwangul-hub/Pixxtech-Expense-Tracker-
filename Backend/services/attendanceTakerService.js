@@ -65,8 +65,6 @@ const ATTENDANCE_ORDER = {
     'Rizwan Ullah',
     'Adeel Ahmad',
     'Usman Salahudin',
-    'Zafer Hussain',
-    'Majid Javed',
   ],
   AMIN_PARK: [
     'Miss Nausheen',
@@ -97,15 +95,24 @@ const NAME_ALIASES = {
   naveedmalik: 'maliknaveed',
   abdulrafeykhan: 'abdulrafey',
   zaffarhussain: 'zaferhussain',
+  zafferhussain: 'zaferhussain',
+  zafferhussina: 'zaferhussain',
   saeed: 'saeedsb',
   saweera: 'sawera',
 };
+
+const EXCLUDED_BAHRIA_ATTENDANCE_NAMES = new Set(['majidjaved', 'zaferhussain']);
 
 const normalizeName = (name = '') =>
   name
     .toLowerCase()
     .replace(/\b(miss|mr|mrs|ms|sb)\b/g, '')
     .replace(/[^a-z0-9]/g, '');
+
+const canonicalName = (name) => {
+  const normalized = normalizeName(name);
+  return NAME_ALIASES[normalized] || normalized;
+};
 
 export const employeeOrderIndex = (name, officeKey) => {
   const order = (ATTENDANCE_ORDER[officeKey] || []).map(normalizeName);
@@ -129,9 +136,14 @@ export const resolveShiftOpeningTime = (emp, att, dateStr) => {
 const toDateStr = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
 
 /** Employees who belong on an office's sheet for the date (active and already joined). */
+export const isAttendanceEligibleForOffice = (emp, officeKey) => {
+  if (getEmployeeOffice(emp) !== officeKey) return false;
+  return officeKey !== 'BAHRIA' || !EXCLUDED_BAHRIA_ATTENDANCE_NAMES.has(canonicalName(emp.name));
+};
+
 export const filterOfficeEmployees = (employees, officeKey, dateStr) =>
   employees
-    .filter((emp) => getEmployeeOffice(emp) === officeKey)
+    .filter((emp) => isAttendanceEligibleForOffice(emp, officeKey))
     .filter((emp) => !emp.joiningDate || toDateStr(emp.joiningDate) <= dateStr)
     .sort((a, b) => {
       const diff = employeeOrderIndex(a.name, officeKey) - employeeOrderIndex(b.name, officeKey);

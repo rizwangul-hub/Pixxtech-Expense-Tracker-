@@ -22,8 +22,6 @@ const ATTENDANCE_ORDER = {
     'Rizwan Ullah',
     'Adeel Ahmad',
     'Usman Salahudin',
-    'Zafer Hussain',
-    'Majid Javed',
   ],
   'IT Office': [
     'Miss Nausheen',
@@ -43,6 +41,17 @@ const normalizeEmployeeName = (name = '') =>
     .toLowerCase()
     .replace(/\b(miss|mr|mrs|ms|sb)\b/g, '')
     .replace(/[^a-z0-9]/g, '');
+
+const EXCLUDED_BAHRIA_ATTENDANCE_NAMES = new Set([
+  'majidjaved',
+  'zaferhussain',
+  'zaffarhussain',
+  'zafferhussain',
+  'zafferhussina',
+]);
+
+const isExcludedFromBahriaAttendance = (name) =>
+  EXCLUDED_BAHRIA_ATTENDANCE_NAMES.has(normalizeEmployeeName(name));
 
 const employeeOrderIndex = (name, location) => {
   const normalizedName = normalizeEmployeeName(name);
@@ -213,6 +222,7 @@ export const AttendanceSubTab = () => {
     const desig = r.designation || '';
     const name = r.name || '';
     return (
+      !isExcludedFromBahriaAttendance(name) &&
       dept !== 'IT Office' &&
       (dept === 'Bahria Town Office' ||
         dept === 'Admin Rider' ||
@@ -240,14 +250,16 @@ export const AttendanceSubTab = () => {
         employeeOrderIndex(b.name, activeLocationTab)
     );
 
-  const sortedMonthlySummary = [...monthlySummary].sort((a, b) => {
-    const locationOrder = { 'Bahria Town Office': 0, 'IT Office': 1 };
-    const aLocation = locationOrder[a.department] ?? 2;
-    const bLocation = locationOrder[b.department] ?? 2;
+  const sortedMonthlySummary = monthlySummary
+    .filter((row) => !isExcludedFromBahriaAttendance(row.name))
+    .sort((a, b) => {
+      const locationOrder = { 'Bahria Town Office': 0, 'IT Office': 1 };
+      const aLocation = locationOrder[a.department] ?? 2;
+      const bLocation = locationOrder[b.department] ?? 2;
 
-    if (aLocation !== bLocation) return aLocation - bLocation;
-    return employeeOrderIndex(a.name, a.department) - employeeOrderIndex(b.name, b.department);
-  });
+      if (aLocation !== bLocation) return aLocation - bLocation;
+      return employeeOrderIndex(a.name, a.department) - employeeOrderIndex(b.name, b.department);
+    });
 
   const handleRowChange = (empId, field, val) => {
     setAttendanceRows((prev) =>

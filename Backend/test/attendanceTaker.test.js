@@ -53,6 +53,21 @@ test('office list hides staff who had not joined yet and keeps the HR order', ()
   assert.deepEqual(list.map((e) => e.name), ['Samina Iqbal', 'Gulzaib Hamid']);
 });
 
+test('Bahria attendance list excludes Majid Javed and Zaffer Hussain name variants', () => {
+  const list = filterOfficeEmployees(
+    [
+      bahria('Fahad Rasheed'),
+      bahria('Majid Javed'),
+      bahria('Zafer Hussain'),
+      bahria('Zaffar Hussain'),
+      bahria('Zaffer Hussina'),
+    ],
+    'BAHRIA',
+    '2026-12-12'
+  );
+  assert.deepEqual(list.map((employee) => employee.name), ['Fahad Rasheed']);
+});
+
 test('Pakistan time is UTC+5', () => {
   assert.deepEqual(getPakistanNow(new Date('2026-12-12T20:10:00Z')), { dateStr: '2026-12-13', time: '01:10' });
 });
