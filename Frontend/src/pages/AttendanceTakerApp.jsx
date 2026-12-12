@@ -126,31 +126,44 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
       </div>
 
       {canEdit && !isMarked && (
-        <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => run('IN')}
-            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white-keep active:scale-[0.98] disabled:opacity-60"
-          >
-            <Clock size={16} /> {saving ? 'Saving…' : 'Mark time in'}
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => run('ABSENT')}
-            className="rounded-xl border border-rose-300 px-3.5 text-sm font-semibold text-rose-700 disabled:opacity-60"
-          >
-            Absent
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => run('LEAVE')}
-            className="rounded-xl border border-sky-300 px-3.5 text-sm font-semibold text-sky-700 disabled:opacity-60"
-          >
-            Leave
-          </button>
+        <div className="mt-3 space-y-2">
+          <label className="block text-xs font-semibold text-slate-400">
+            Actual arrival time
+            <input
+              type="time"
+              required
+              value={editTime}
+              onChange={(e) => setEditTime(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-base font-semibold text-white"
+              aria-label={`Actual arrival time for ${row.name}`}
+            />
+          </label>
+          <div className="grid grid-cols-[1fr_auto_auto] gap-2">
+            <button
+              type="button"
+              disabled={saving || !editTime}
+              onClick={() => run('IN', editTime)}
+              className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white-keep active:scale-[0.98] disabled:opacity-60"
+            >
+              <Clock size={16} /> {saving ? 'Saving…' : 'Save time in'}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => run('ABSENT')}
+              className="rounded-xl border border-rose-300 px-3.5 text-sm font-semibold text-rose-700 disabled:opacity-60"
+            >
+              Absent
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => run('LEAVE')}
+              className="rounded-xl border border-sky-300 px-3.5 text-sm font-semibold text-sky-700 disabled:opacity-60"
+            >
+              Leave
+            </button>
+          </div>
         </div>
       )}
 
