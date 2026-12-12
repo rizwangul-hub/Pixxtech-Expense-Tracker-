@@ -206,8 +206,8 @@ export function UserManager({ currentUser }) {
     } else if (createFormData.password.length < 6) {
       errors.password = 'Password must be at least 6 characters long.';
     }
-    if (!['ADMIN', 'DATA_ENTRY'].includes(createFormData.role)) {
-      errors.role = 'Role must be ADMIN or DATA_ENTRY.';
+    if (!['ADMIN', 'DATA_ENTRY', 'ATTENDANCE_TAKER'].includes(createFormData.role)) {
+      errors.role = 'Role must be ADMIN, DATA_ENTRY or ATTENDANCE_TAKER.';
     }
     setCreateFormErrors(errors);
     return Object.keys(errors).length === 0;
