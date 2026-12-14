@@ -26,12 +26,10 @@ const ATTENDANCE_ORDER = {
   'IT Office': [
     'Miss Nausheen',
     'Samina Iqbal',
-    'Zulaikha Afzaal',
     'Sawera',
     'Saeed Sb',
     'Faiz Mujahid',
     'Malik Naveed',
-    'Abdul Rafey',
     'Gulzaib Hamid',
   ],
 };
@@ -48,6 +46,12 @@ const EXCLUDED_BAHRIA_ATTENDANCE_NAMES = new Set([
   'zaffarhussain',
   'zafferhussain',
   'zafferhussina',
+]);
+const EXCLUDED_AMIN_PARK_ATTENDANCE_NAMES = new Set([
+  'zulaikhaafzaal',
+  'zulaikha',
+  'abdulrafey',
+  'abdulrafeykhan',
 ]);
 
 const isExcludedFromBahriaAttendance = (name) =>
@@ -216,7 +220,9 @@ export const AttendanceSubTab = () => {
   }, [selectedMonth]);
 
   // Helper filter functions to ensure each employee belongs strictly to ONE location tab without overlap
-  const isITOfficeRow = (r) => (r.department || '') === 'IT Office';
+  const isITOfficeRow = (r) =>
+    (r.department || '') === 'IT Office' &&
+    !EXCLUDED_AMIN_PARK_ATTENDANCE_NAMES.has(normalizeEmployeeName(r.name));
   const isBahriaTownRow = (r) => {
     const dept = r.department || '';
     const desig = r.designation || '';
@@ -251,7 +257,10 @@ export const AttendanceSubTab = () => {
     );
 
   const sortedMonthlySummary = monthlySummary
-    .filter((row) => !isExcludedFromBahriaAttendance(row.name))
+    .filter((row) =>
+      !isExcludedFromBahriaAttendance(row.name) &&
+      !EXCLUDED_AMIN_PARK_ATTENDANCE_NAMES.has(normalizeEmployeeName(row.name))
+    )
     .sort((a, b) => {
       const locationOrder = { 'Bahria Town Office': 0, 'IT Office': 1 };
       const aLocation = locationOrder[a.department] ?? 2;

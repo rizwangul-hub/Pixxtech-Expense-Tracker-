@@ -44,6 +44,8 @@ test('office list hides staff who had not joined yet and keeps the HR order', ()
     [
       it('Gulzaib Hamid'),
       it('Samina Iqbal'),
+      it('Zulaikha Afzaal'),
+      it('Abdul Rafey'),
       it('New Joiner', { joiningDate: new Date('2026-12-20T00:00:00Z') }),
       bahria('Sarfraz Khan'),
     ],
@@ -68,6 +70,38 @@ test('Bahria attendance list excludes Majid Javed and Zaffer Hussain name varian
   assert.deepEqual(list.map((employee) => employee.name), ['Fahad Rasheed']);
 });
 
+test('Amin Park attendance schedule matches the supplied shift sheet and excludes former staff', () => {
+  const names = [
+    'Miss Nausheen',
+    'Samina Iqbal',
+    'Sawera',
+    'Saeed Sb',
+    'Faaiz',
+    'Naveed Malik',
+    'Gulzaib Hamid',
+    'Zulaikha Afzaal',
+    'Abdul Rafey',
+  ];
+  const employees = names.map((name) => it(name));
+  const list = filterOfficeEmployees(employees, 'AMIN_PARK', '2026-12-14');
+  assert.deepEqual(list.map((employee) => employee.name), names.slice(0, 7));
+
+  const expectedTimes = [
+    ['Miss Nausheen', '15:00', '20:00'],
+    ['Samina Iqbal', '14:00', '19:00'],
+    ['Sawera', '15:00', '20:00'],
+    ['Saeed Sb', '13:00', '22:00'],
+    ['Faaiz', '13:00', '22:00'],
+    ['Naveed Malik', '13:00', '22:00'],
+    ['Gulzaib Hamid', '13:00', '18:00'],
+  ];
+  for (const [name, shiftOpeningTime, shiftClosingTime] of expectedTimes) {
+    const row = buildSheetRow(it(name, { shiftOpeningTime: '12:30' }), null, '2026-12-14');
+    assert.equal(row.shiftOpeningTime, shiftOpeningTime, `${name} shift in`);
+    assert.equal(row.shiftClosingTime, shiftClosingTime, `${name} shift out`);
+  }
+});
+
 test('Pakistan time is UTC+5', () => {
   assert.deepEqual(getPakistanNow(new Date('2026-12-12T20:10:00Z')), { dateStr: '2026-12-13', time: '01:10' });
 });
@@ -85,7 +119,7 @@ test('time in after the 15-minute grace period counts late minutes', () => {
 });
 
 test('Bahria Town shift uses the Friday 14:30 rule', () => {
-  const emp = bahria('Sarfraz Khan');
+  const emp = bahria('Sarfraz Khan', { shiftOpeningTime: '12:30' });
   // 2026-12-11 is a Friday
   const friday = buildMarkUpdate({ action: 'IN', emp, existing: null, dateStr: '2026-12-11', nowTime: '14:50' });
   assert.equal(friday.update.shiftOpeningTime, '14:30');
@@ -93,6 +127,7 @@ test('Bahria Town shift uses the Friday 14:30 rule', () => {
   const saturday = buildMarkUpdate({ action: 'IN', emp, existing: null, dateStr: '2026-12-12', nowTime: '14:50' });
   assert.equal(saturday.update.shiftOpeningTime, '13:30');
   assert.equal(saturday.update.lateMinutes, 65);
+  assert.equal(buildSheetRow(emp, null, '2026-12-11').shiftClosingTime, '23:00');
 });
 
 test('Samina Iqbal shift stays at 14:00 despite stale employee or attendance times', () => {
@@ -118,6 +153,20 @@ test('mark validation rejects bad or future times and unknown actions', () => {
   assert.equal(absent.update.lateMinutes, 0);
 });
 
+test('time out requires an arrival and saves a validated actual departure without changing status', () => {
+  const emp = it('Samina Iqbal');
+  const base = {
+    emp,
+    dateStr: '2026-12-14',
+    nowTime: '19:10',
+    existing: { arrivalTime: '14:20', status: 'LATE', lateMinutes: 5 },
+  };
+  const out = buildMarkUpdate({ ...base, action: 'OUT', departureTime: '19:05' });
+  assert.deepEqual(out.update, { departureTime: '19:05' });
+  assert.match(buildMarkUpdate({ ...base, action: 'OUT', departureTime: '19:11' }).error, /later than/);
+  assert.match(buildMarkUpdate({ ...base, existing: null, action: 'OUT' }).error, /time in/);
+});
+
 test('sheet rows and summary count each status', () => {
   const dateStr = '2026-12-12';
   const rows = [
@@ -139,13 +188,16 @@ test('attendance PDF html escapes names and shows late time', () => {
   const html = buildAttendancePdfHtml({
     officeLabel: 'Amin Park Office',
     dateStr: '2026-12-12',
-    rows: [{ name: '<b>X</b>', designation: 'Dev', shiftOpeningTime: '13:00', arrivalTime: '14:20', status: 'LATE', lateMinutes: 65, remarks: '' }],
+    rows: [{ name: '<b>X</b>', designation: 'Dev', shiftOpeningTime: '13:00', shiftClosingTime: '22:00', arrivalTime: '14:20', departureTime: '22:05', status: 'LATE', lateMinutes: 65, remarks: '' }],
     summary: { total: 1, onTime: 0, late: 1, halfDay: 0, absent: 0, leave: 0, notMarked: 0, totalLateMinutes: 65 },
     generatedBy: 'Usman',
     generatedAt: '2026-12-12 3:00 PM',
   });
   assert.ok(html.includes('&lt;b&gt;X&lt;/b&gt;'));
   assert.ok(html.includes('2:20 PM'));
+  assert.ok(html.includes('10:05 PM'));
+  assert.ok(html.includes('Shift out'));
+  assert.ok(html.includes('Time out'));
   assert.ok(html.includes('1h 5m'));
   assert.ok(html.includes('Saturday, 12 December 2026'));
   assert.equal(formatLateLabel(0), '—');

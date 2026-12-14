@@ -26,6 +26,10 @@ const attendanceSchema = new mongoose.Schema(
       type: String, // e.g. "12:45"
       default: '',
     },
+    departureTime: {
+      type: String,
+      default: '',
+    },
     status: {
       type: String,
       enum: ['PRESENT', 'LATE', 'ABSENT', 'HALF_DAY', 'LEAVE', 'NOT_JOINED'],

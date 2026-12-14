@@ -76,6 +76,11 @@ const employeeSchema = new mongoose.Schema(
       default: '12:30',
       trim: true,
     },
+    shiftClosingTime: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     employmentType: {
       type: String,
       enum: ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERN'],

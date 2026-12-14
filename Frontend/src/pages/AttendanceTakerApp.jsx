@@ -77,6 +77,7 @@ const usePakistanClock = () => {
 const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editTime, setEditTime] = useState('');
+  const [editDepartureTime, setEditDepartureTime] = useState('');
   const status = STATUS[row.status] || STATUS.NOT_MARKED;
   const isMarked = row.status !== 'NOT_MARKED';
   const hasTimeIn = row.status === 'PRESENT' || row.status === 'LATE' || row.status === 'HALF_DAY';
@@ -86,6 +87,7 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
     if (ok) {
       setMenuOpen(false);
       setEditTime('');
+      setEditDepartureTime('');
     }
   };
 
@@ -108,11 +110,19 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
 
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             <span className="text-slate-400">
-              Shift <span className="font-semibold text-slate-200">{formatTime12h(row.shiftOpeningTime)}</span>
+              Shift in <span className="font-semibold text-slate-200">{formatTime12h(row.shiftOpeningTime)}</span>
+            </span>
+            <span className="text-slate-400">
+              Shift out <span className="font-semibold text-slate-200">{formatTime12h(row.shiftClosingTime)}</span>
             </span>
             {hasTimeIn && (
               <span className="text-slate-400">
                 Time in <span className="font-semibold text-white">{formatTime12h(row.arrivalTime)}</span>
+              </span>
+            )}
+            {hasTimeIn && (
+              <span className="text-slate-400">
+                Time out <span className="font-semibold text-white">{formatTime12h(row.departureTime)}</span>
               </span>
             )}
             {hasTimeIn &&
@@ -224,6 +234,29 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
               </button>
             </div>
           )}
+          {canEdit && hasTimeIn && (
+            <div className="mt-2 flex gap-2">
+              <label className="min-w-0 flex-1 text-xs font-semibold text-slate-400">
+                Actual time out
+                <input
+                  type="time"
+                  required
+                  value={editDepartureTime || row.departureTime || ''}
+                  onChange={(e) => setEditDepartureTime(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white"
+                  aria-label={`Actual time out for ${row.name}`}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={saving || !(editDepartureTime || row.departureTime)}
+                onClick={() => run('OUT', editDepartureTime || row.departureTime)}
+                className="self-end rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white-keep disabled:opacity-60"
+              >
+                {saving ? 'Saving…' : 'Save time out'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </li>
@@ -276,10 +309,16 @@ export const AttendanceTakerApp = ({ user, onLogout }) => {
     }
   }, [office]);
 
-  const handleAction = async (row, action, arrivalTime) => {
+  const handleAction = async (row, action, time) => {
     setSavingId(row.employeeId);
     try {
-      const res = await attendanceTakerAPI.mark({ office, employeeId: row.employeeId, action, arrivalTime });
+      const res = await attendanceTakerAPI.mark({
+        office,
+        employeeId: row.employeeId,
+        action,
+        arrivalTime: action === 'IN' ? time : undefined,
+        departureTime: action === 'OUT' ? time : undefined,
+      });
       const updated = res.data.row;
       setSheet((prev) => {
         if (!prev) return prev;

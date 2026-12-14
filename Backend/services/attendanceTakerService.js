@@ -15,7 +15,7 @@ export const OFFICES = Object.freeze({
   BAHRIA: { key: 'BAHRIA', label: 'Bahria Town Office', department: 'Bahria Town Office' },
 });
 
-export const MARK_ACTIONS = Object.freeze(['IN', 'HALF_DAY', 'ABSENT', 'LEAVE', 'CLEAR']);
+export const MARK_ACTIONS = Object.freeze(['IN', 'OUT', 'HALF_DAY', 'ABSENT', 'LEAVE', 'CLEAR']);
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,7 +74,6 @@ const ATTENDANCE_ORDER = {
     'Saeed Sb',
     'Faiz Mujahid',
     'Malik Naveed',
-    'Abdul Rafey',
     'Gulzaib Hamid',
   ],
 };
@@ -90,10 +89,12 @@ const NAME_ALIASES = {
   noushin: 'nausheen',
   missnausheen: 'nausheen',
   misnausheen: 'nausheen',
+  nosheen: 'nausheen',
   faaiz: 'faizmujahid',
   faiz: 'faizmujahid',
   naveedmalik: 'maliknaveed',
   abdulrafeykhan: 'abdulrafey',
+  saeedsahib: 'saeedsb',
   zaffarhussain: 'zaferhussain',
   zafferhussain: 'zaferhussain',
   zafferhussina: 'zaferhussain',
@@ -101,7 +102,20 @@ const NAME_ALIASES = {
   saweera: 'sawera',
 };
 
-const EXCLUDED_BAHRIA_ATTENDANCE_NAMES = new Set(['majidjaved', 'zaferhussain']);
+const EXCLUDED_ATTENDANCE_NAMES = {
+  BAHRIA: new Set(['majidjaved', 'zaferhussain']),
+  AMIN_PARK: new Set(['zulaikhaafzaal', 'zulaikha', 'abdulrafey', 'abdulrafeykhan']),
+};
+
+const AMIN_PARK_SHIFT_TIMES = new Map([
+  ['nausheen', { start: '15:00', end: '20:00' }],
+  ['saminaiqbal', { start: '14:00', end: '19:00' }],
+  ['sawera', { start: '15:00', end: '20:00' }],
+  ['saeedsb', { start: '13:00', end: '22:00' }],
+  ['faizmujahid', { start: '13:00', end: '22:00' }],
+  ['maliknaveed', { start: '13:00', end: '22:00' }],
+  ['gulzaibhamid', { start: '13:00', end: '18:00' }],
+]);
 
 const normalizeName = (name = '') =>
   name
@@ -126,14 +140,25 @@ export const employeeOrderIndex = (name, officeKey) => {
 /** Shift start for a row, matching the HR Staff Attendance daily view. */
 export const resolveShiftOpeningTime = (emp, att, dateStr) => {
   const defaultShift = getDefaultShiftOpeningTime(emp, dateStr);
-  if (emp.department === 'IT Office' && emp.name?.toLowerCase().includes('samina')) {
-    return defaultShift;
+  const office = getEmployeeOffice(emp);
+  if (office === 'BAHRIA') {
+    const isFriday = new Date(`${dateStr}T00:00:00Z`).getUTCDay() === 5;
+    return isFriday ? '14:30' : '13:30';
   }
-  let shift = att?.shiftOpeningTime || defaultShift;
-  if (dateStr >= '2026-10-26' && isBahriaTownEmployee(emp) && shift === '12:30') {
-    shift = defaultShift;
+  if (office === 'AMIN_PARK') {
+    const schedule = AMIN_PARK_SHIFT_TIMES.get(canonicalName(emp.name));
+    if (schedule) return schedule.start;
   }
-  return shift;
+  return att?.shiftOpeningTime || defaultShift;
+};
+
+export const resolveShiftClosingTime = (emp) => {
+  const office = getEmployeeOffice(emp);
+  if (office === 'BAHRIA') return '23:00';
+  if (office === 'AMIN_PARK') {
+    return AMIN_PARK_SHIFT_TIMES.get(canonicalName(emp.name))?.end || '';
+  }
+  return emp?.shiftClosingTime || '';
 };
 
 const toDateStr = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
@@ -141,7 +166,7 @@ const toDateStr = (value) => (value ? new Date(value).toISOString().slice(0, 10)
 /** Employees who belong on an office's sheet for the date (active and already joined). */
 export const isAttendanceEligibleForOffice = (emp, officeKey) => {
   if (getEmployeeOffice(emp) !== officeKey) return false;
-  return officeKey !== 'BAHRIA' || !EXCLUDED_BAHRIA_ATTENDANCE_NAMES.has(canonicalName(emp.name));
+  return !EXCLUDED_ATTENDANCE_NAMES[officeKey]?.has(canonicalName(emp.name));
 };
 
 export const filterOfficeEmployees = (employees, officeKey, dateStr) =>
@@ -158,7 +183,9 @@ export const filterOfficeEmployees = (employees, officeKey, dateStr) =>
  */
 export const buildSheetRow = (emp, att, dateStr) => {
   const shiftOpeningTime = resolveShiftOpeningTime(emp, att, dateStr);
+  const shiftClosingTime = resolveShiftClosingTime(emp);
   const arrivalTime = att?.arrivalTime || '';
+  const departureTime = att?.departureTime || '';
   let status = att?.status || 'NOT_MARKED';
   let lateMinutes = 0;
 
@@ -174,7 +201,9 @@ export const buildSheetRow = (emp, att, dateStr) => {
     name: emp.name,
     designation: emp.designation || '',
     shiftOpeningTime,
+    shiftClosingTime,
     arrivalTime,
+    departureTime,
     status,
     lateMinutes,
     remarks: att?.remarks || '',
@@ -210,13 +239,23 @@ export const summarizeRows = (rows) => {
  * Work out the attendance document to save for a mark action.
  * Returns { clear: true } for CLEAR, otherwise { update } or { error }.
  */
-export const buildMarkUpdate = ({ action, arrivalTime, emp, existing, dateStr, nowTime }) => {
+export const buildMarkUpdate = ({ action, arrivalTime, departureTime, emp, existing, dateStr, nowTime }) => {
   if (!MARK_ACTIONS.includes(action)) {
     return { error: 'Unknown attendance action.' };
   }
   if (action === 'CLEAR') return { clear: true };
 
   const shiftOpeningTime = resolveShiftOpeningTime(emp, existing, dateStr);
+  if (action === 'OUT') {
+    if (!existing?.arrivalTime || !['PRESENT', 'LATE', 'HALF_DAY'].includes(existing.status)) {
+      return { error: 'Record time in before recording time out.' };
+    }
+    const time = departureTime || nowTime;
+    if (!isValidTime(time)) return { error: 'Time out must be in HH:mm format.' };
+    if (time > nowTime) return { error: 'Time out cannot be later than the current time.' };
+    return { update: { departureTime: time } };
+  }
+
   let time = '';
   if (action === 'IN' || action === 'HALF_DAY') {
     if (arrivalTime !== undefined && arrivalTime !== null && arrivalTime !== '') {
@@ -236,6 +275,7 @@ export const buildMarkUpdate = ({ action, arrivalTime, emp, existing, dateStr, n
     update: {
       shiftOpeningTime,
       arrivalTime: time,
+      departureTime: action === 'ABSENT' || action === 'LEAVE' ? '' : (existing?.departureTime || ''),
       status,
       lateMinutes,
     },

@@ -17,7 +17,7 @@ import {
 
 const loadOfficeSheet = async (office, dateStr) => {
   const employees = await Employee.find({ isActive: true })
-    .select('name designation department joiningDate shiftOpeningTime')
+    .select('name designation department joiningDate shiftOpeningTime shiftClosingTime')
     .lean();
   const officeEmployees = filterOfficeEmployees(employees, office.key, dateStr);
   const records = await Attendance.find({
@@ -78,7 +78,7 @@ export const getTakerSheet = async (req, res) => {
  */
 export const markTakerAttendance = async (req, res) => {
   try {
-    const { office: officeParam, employeeId, action, arrivalTime } = req.body || {};
+    const { office: officeParam, employeeId, action, arrivalTime, departureTime } = req.body || {};
     const office = resolveOffice(officeParam);
     if (!office) return apiError(res, 'Office must be AMIN_PARK or BAHRIA.', 400);
     if (!employeeId || !/^[a-f\d]{24}$/i.test(String(employeeId))) {
@@ -86,7 +86,7 @@ export const markTakerAttendance = async (req, res) => {
     }
 
     const emp = await Employee.findById(employeeId)
-      .select('name designation department joiningDate shiftOpeningTime isActive')
+      .select('name designation department joiningDate shiftOpeningTime shiftClosingTime isActive')
       .lean();
     if (!emp || !emp.isActive || !isAttendanceEligibleForOffice(emp, office.key)) {
       return apiError(res, `This employee is not on the ${office.label} list.`, 404);
@@ -98,6 +98,7 @@ export const markTakerAttendance = async (req, res) => {
     const result = buildMarkUpdate({
       action: String(action || '').toUpperCase(),
       arrivalTime,
+      departureTime,
       emp,
       existing,
       dateStr,
@@ -172,18 +173,21 @@ export const buildAttendancePdfHtml = ({ officeLabel, dateStr, rows, summary, ge
             <td class="num">${index + 1}</td>
             <td><div class="name">${escapeHtml(row.name)}</div><div class="desig">${escapeHtml(row.designation)}</div></td>
             <td class="c">${formatTime12h(row.shiftOpeningTime)}</td>
+            <td class="c">${formatTime12h(row.shiftClosingTime)}</td>
             <td class="c strong">${row.arrivalTime ? formatTime12h(row.arrivalTime) : '—'}</td>
+            <td class="c strong">${row.departureTime ? formatTime12h(row.departureTime) : '—'}</td>
             <td class="c ${row.lateMinutes > 0 ? 'late' : ''}">${formatLateLabel(row.lateMinutes)}</td>
             <td class="c"><span class="pill" style="background:${style.bg};color:${style.fg}">${style.label}</span></td>
             <td class="remarks">${escapeHtml(row.remarks)}</td>
           </tr>`;
         })
         .join('')
-    : '<tr><td colspan="7" class="empty">No staff are listed for this office.</td></tr>';
+    : '<tr><td colspan="9" class="empty">No staff are listed for this office.</td></tr>';
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8" />
 <style>
+  @page { size: A4 landscape; margin: 10mm; }
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #0f172a; margin: 0; font-size: 11px; }
   .band { background: linear-gradient(120deg, #0f172a 0%, #312e81 60%, #4f46e5 100%); color: #fff; padding: 18px 22px; border-radius: 10px; }
@@ -223,8 +227,8 @@ export const buildAttendancePdfHtml = ({ officeLabel, dateStr, rows, summary, ge
   </div>
   <table>
     <thead><tr>
-      <th class="c">#</th><th>Employee</th><th class="c">Shift start</th><th class="c">Time in</th>
-      <th class="c">Late by</th><th class="c">Status</th><th>Remarks</th>
+      <th class="c">#</th><th>Employee</th><th class="c">Shift in</th><th class="c">Shift out</th>
+      <th class="c">Time in</th><th class="c">Time out</th><th class="c">Late by</th><th class="c">Status</th><th>Remarks</th>
     </tr></thead>
     <tbody>${bodyRows}</tbody>
   </table>
@@ -262,6 +266,7 @@ export const downloadTakerPdf = async (req, res) => {
     await page.setContent(html, { waitUntil: 'domcontentloaded' });
     const pdf = await page.pdf({
       format: 'A4',
+      landscape: true,
       printBackground: true,
       margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' },
     });
