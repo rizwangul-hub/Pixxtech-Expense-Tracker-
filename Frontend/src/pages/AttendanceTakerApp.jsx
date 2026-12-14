@@ -243,7 +243,7 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
             <input
               type="time"
               required
-              value={editDepartureTime || row.departureTime || ''}
+              value={editDepartureTime || row.departureTime || row.shiftClosingTime || ''}
               onChange={(e) => setEditDepartureTime(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white"
               aria-label={`Actual time out for ${row.name}`}
@@ -251,8 +251,10 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
           </label>
           <button
             type="button"
-            disabled={saving || !hasTimeIn || !(editDepartureTime || row.departureTime)}
-            onClick={() => run('OUT', editDepartureTime || row.departureTime)}
+            disabled={saving || !hasTimeIn || !(editDepartureTime || row.departureTime || row.shiftClosingTime)}
+            onClick={() =>
+              run('OUT', editDepartureTime || row.departureTime || row.shiftClosingTime)
+            }
             className="self-end rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white-keep disabled:opacity-60"
           >
             {saving ? 'Saving…' : 'Save time out'}
