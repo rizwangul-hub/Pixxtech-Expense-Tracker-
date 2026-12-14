@@ -234,30 +234,33 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
               </button>
             </div>
           )}
-          {canEdit && hasTimeIn && (
-            <div className="mt-2 flex gap-2">
-              <label className="min-w-0 flex-1 text-xs font-semibold text-slate-400">
-                Actual time out
-                <input
-                  type="time"
-                  required
-                  value={editDepartureTime || row.departureTime || ''}
-                  onChange={(e) => setEditDepartureTime(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white"
-                  aria-label={`Actual time out for ${row.name}`}
-                />
-              </label>
-              <button
-                type="button"
-                disabled={saving || !(editDepartureTime || row.departureTime)}
-                onClick={() => run('OUT', editDepartureTime || row.departureTime)}
-                className="self-end rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white-keep disabled:opacity-60"
-              >
-                {saving ? 'Saving…' : 'Save time out'}
-              </button>
-            </div>
-          )}
         </div>
+      )}
+      {canEdit && (!isMarked || hasTimeIn) && (
+        <div className="mt-2 flex gap-2">
+          <label className="min-w-0 flex-1 text-xs font-semibold text-slate-400">
+            Actual time out
+            <input
+              type="time"
+              required
+              value={editDepartureTime || row.departureTime || ''}
+              onChange={(e) => setEditDepartureTime(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white"
+              aria-label={`Actual time out for ${row.name}`}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={saving || !hasTimeIn || !(editDepartureTime || row.departureTime)}
+            onClick={() => run('OUT', editDepartureTime || row.departureTime)}
+            className="self-end rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white-keep disabled:opacity-60"
+          >
+            {saving ? 'Saving…' : 'Save time out'}
+          </button>
+        </div>
+      )}
+      {canEdit && !isMarked && (
+        <p className="mt-1 text-[11px] text-slate-500">Record time in before saving time out.</p>
       )}
     </li>
   );
