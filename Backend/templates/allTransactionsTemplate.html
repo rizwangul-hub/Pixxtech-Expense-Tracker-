@@ -157,6 +157,16 @@
     .kpi-transfer .kpi-val { color: #7c3aed; }
     .kpi-total .kpi-val { color: #1e3a8a; }
     .kpi-count .kpi-val { color: #0f172a; }
+    .pending-note {
+      margin: -2px 0 9px;
+      padding: 6px 8px;
+      border: 1px solid #fcd34d;
+      border-radius: 4px;
+      background: #fffbeb;
+      color: #92400e;
+      font-size: 7pt;
+      font-weight: 700;
+    }
 
     /* Transaction Table */
     table {
@@ -342,7 +352,7 @@
         <div class="kpi-val">{{totalCount}}</div>
       </div>
       <div class="kpi-card kpi-total">
-        <div class="kpi-label">Total Financial Activity</div>
+        <div class="kpi-label">Posted Financial Activity</div>
         <div class="kpi-val">{{formatPKR summary.filteredLineTotal}}</div>
       </div>
       <div class="kpi-card kpi-income">
@@ -366,6 +376,11 @@
         <div class="kpi-val">{{formatPKR summary.totalTransfers}}</div>
       </div>
     </div>
+    {{#if pendingEntryCount}}
+      <div class="pending-note">
+        {{pendingEntryCount}} unverified submission(s) are included for review; financial totals below exclude them until verification.
+      </div>
+    {{/if}}
 
     <!-- Transactions Table -->
     <table>
@@ -434,7 +449,7 @@
       <tfoot>
         <tr>
           <td colspan="9" style="text-align: right; text-transform: uppercase; font-size: 7pt;">
-            TOTAL ({{totalCount}} Records)
+            POSTED TOTAL (UNVERIFIED ENTRIES EXCLUDED)
           </td>
           <td class="amount-val" style="color: #1e3a8a;">{{formatPKR summary.filteredLineTotal}}</td>
         </tr>

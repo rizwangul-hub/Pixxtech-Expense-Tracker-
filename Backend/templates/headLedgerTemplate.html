@@ -175,6 +175,23 @@
     .liquidity-ledger .kpi-credit,
     .liquidity-ledger .credit-val { color: #047857; }
     .kpi-closing .kpi-val { color: #1e3a8a; }
+    .pending-note {
+      margin: -4px 0 10px;
+      padding: 6px 8px;
+      border: 1px solid #fcd34d;
+      border-radius: 4px;
+      background: #fffbeb;
+      color: #92400e;
+      font-size: 7pt;
+      font-weight: 700;
+    }
+    .pending-row-note {
+      display: block;
+      margin-top: 2px;
+      color: #92400e;
+      font-size: 6.5pt;
+      font-weight: 800;
+    }
 
     /* Transactions Table */
     table {
@@ -370,6 +387,11 @@
         <div class="kpi-val">{{formatPKR summary.closingBalance}}</div>
       </div>
     </div>
+    {{#if summary.pendingEntryCount}}
+      <div class="pending-note">
+        {{summary.pendingEntryCount}} unverified submission(s) are shown for review and excluded from official totals and balances.
+      </div>
+    {{/if}}
 
     <!-- Ledger Table -->
     <table>
@@ -399,6 +421,9 @@
                 {{#if propertyName}}
                   <div class="narration-sub">Property: {{propertyName}}{{#if tenantName}} | Tenant: {{tenantName}}{{/if}}</div>
                 {{/if}}
+                {{#if isPendingVerification}}
+                  <span class="pending-row-note">UNVERIFIED — EXCLUDED FROM OFFICIAL BALANCES</span>
+                {{/if}}
               </td>
               <td>
                 <div>{{categoryName}}</div>
@@ -420,7 +445,7 @@
         {{else}}
           <tr>
             <td colspan="8" class="text-center" style="padding: 24px; color: #64748b; font-weight: bold;">
-              No posted transactions found for this ledger head in the selected period.
+              No transactions found for this ledger head in the selected period.
             </td>
           </tr>
         {{/if}}

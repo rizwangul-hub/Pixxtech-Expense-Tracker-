@@ -984,7 +984,7 @@ export const generateAllTransactionsPDF = async (data, requestedUser) => {
       parentHeadName: tx.categoryId?.parentCategoryId?.name || '',
       drAccount: acc.dr || tx.drAccountId?.name || '-',
       crAccount: acc.cr || tx.crAccountId?.name || '-',
-      status: tx.status || '-',
+      status: tx.isPendingVerification ? 'UNVERIFIED' : (tx.status || '-'),
       amount: tx.amount || 0,
     };
   });
@@ -993,6 +993,7 @@ export const generateAllTransactionsPDF = async (data, requestedUser) => {
     transactions: rows,
     summary: data.summary || {},
     totalCount: data.totalCount || rows.length,
+    pendingEntryCount: data.pendingEntryCount || 0,
     periodLabel: data.periodLabel || 'Selected Period',
     filterSummary: data.filterSummary || '',
     generatedDate: new Date().toLocaleDateString('en-GB', {

@@ -8,6 +8,7 @@ import RentReceived from '../models/RentReceived.js';
 import Category from '../models/Category.js';
 import OtherIncomeHead from '../models/OtherIncomeHead.js';
 import OtherIncome from '../models/OtherIncome.js';
+import PendingEntry from '../models/PendingEntry.js';
 import Voucher from '../models/Voucher.js';
 import { round2, resolveTransactionAccountDisplay, getTransactionsFiltered } from '../services/ledgerService.js';
 import { getLiquidityLedgerAmounts } from '../services/ledgerPresentation.js';
@@ -77,6 +78,152 @@ const parseDateRange = (datePreset, startDate, endDate, asOnDate, preserveEndIns
   }
 
   return { periodStart, periodEnd };
+};
+
+const getPendingLedgerEntries = async ({
+  type,
+  entityId,
+  unitId,
+  periodStart,
+  periodEnd,
+  searchRegex,
+  targetEntity,
+}) => {
+  const query = { status: { $in: ['PENDING_VERIFICATION', 'EDITED'] } };
+  const clauses = [];
+
+  if (periodStart || periodEnd) {
+    query.date = {};
+    if (periodStart) query.date.$gte = periodStart;
+    if (periodEnd) query.date.$lte = periodEnd;
+  }
+
+  if (searchRegex) {
+    clauses.push({
+      $or: [
+        { voucherNo: searchRegex },
+        { detail: searchRegex },
+        { referenceNumber: searchRegex },
+        { submittedByName: searchRegex },
+      ],
+    });
+  }
+
+  if (type === 'BANK' || type === 'CASH' || type === 'SUSPENSE') {
+    query.$or = [
+      { drAccountId: entityId },
+      { crAccountId: entityId },
+      { receivingAccountId: entityId },
+    ];
+  } else if (type === 'PROPERTY') {
+    query.entryType = { $in: ['EXPENSE', 'RENT', 'OTHER_INCOME'] };
+    query.propertyId = entityId;
+    if (unitId) query.unitId = unitId;
+  } else if (type === 'TENANT') {
+    query.entryType = 'RENT';
+    query.tenantId = entityId;
+  } else if (type === 'RENT') {
+    query.entryType = 'RENT';
+  } else if (type === 'EXPENSE' || type === 'ACCOUNT_HEAD' || type === 'CATEGORY') {
+    query.entryType = { $in: ['EXPENSE', 'SALARY'] };
+    if (entityId && entityId !== 'ALL_EXPENSES' && mongoose.Types.ObjectId.isValid(entityId)) {
+      const categoryIds = [entityId];
+      if (targetEntity?.isMainHead) {
+        const children = await Category.find({ parentCategoryId: entityId }).select('_id').lean();
+        categoryIds.push(...children.map((category) => category._id));
+      }
+      query.categoryId = { $in: categoryIds };
+    }
+  } else if (type === 'OTHER_INCOME') {
+    query.entryType = 'OTHER_INCOME';
+    if (entityId && entityId !== 'ALL' && mongoose.Types.ObjectId.isValid(entityId)) {
+      clauses.push({
+        $or: [
+          { 'entryData.incomeHeadId': entityId },
+          { categoryId: entityId },
+        ],
+      });
+    }
+  } else {
+    return [];
+  }
+
+  if (clauses.length) query.$and = clauses;
+
+  return PendingEntry.find(query)
+    .sort({ date: 1, createdAt: 1, _id: 1 })
+    .populate({
+      path: 'categoryId',
+      select: 'name type isRentalHead parentCategoryId isMainHead',
+      populate: { path: 'parentCategoryId', select: 'name' },
+    })
+    .populate('drAccountId', 'name type')
+    .populate('crAccountId', 'name type')
+    .populate('receivingAccountId', 'name type')
+    .populate('propertyId', 'propertyName plazaName')
+    .populate('tenantId', 'tenantName fullName name')
+    .populate('submittedBy', 'name')
+    .lean();
+};
+
+const mapPendingLedgerEntry = (entry, type, entityId) => {
+  const isRent = entry.entryType === 'RENT';
+  const isIncome = isRent || entry.entryType === 'OTHER_INCOME';
+  const debitAccount = isRent || entry.entryType === 'OTHER_INCOME'
+    ? (entry.receivingAccountId || entry.drAccountId)
+    : entry.drAccountId;
+  const transactionType = isIncome ? 'INCOME' : entry.entryType === 'TRANSFER' ? 'TRANSFER' : 'EXPENSE';
+  let debit = 0;
+  let credit = 0;
+
+  if (type === 'BANK' || type === 'CASH' || type === 'SUSPENSE') {
+    const tx = {
+      drAccountId: debitAccount,
+      crAccountId: entry.crAccountId,
+      amount: entry.amount,
+      transactionType,
+    };
+    const amounts = type === 'SUSPENSE'
+      ? {
+          debit: debitAccount?._id?.toString() === entityId ? entry.amount : 0,
+          credit: entry.crAccountId?._id?.toString() === entityId ? entry.amount : 0,
+        }
+      : getLiquidityLedgerAmounts(tx, entityId);
+    debit = amounts.debit;
+    credit = amounts.credit;
+  } else if (type === 'TENANT' || type === 'RENT') {
+    debit = type === 'TENANT' ? 0 : round2(entry.amount || 0);
+    credit = type === 'TENANT' ? round2(entry.amount || 0) : 0;
+  } else if (type === 'OTHER_INCOME' || isIncome) {
+    credit = round2(entry.amount || 0);
+  } else {
+    debit = round2(entry.amount || 0);
+  }
+
+  return {
+    _id: entry._id,
+    date: entry.date,
+    createdAt: entry.createdAt,
+    voucherNo: entry.voucherNo || `PENDING-${entry._id.toString().slice(-6)}`,
+    detail: entry.detail || entry.entryData?.detail || entry.entryData?.narration || entry.entryType,
+    transactionType: type === 'TENANT' ? 'RENT_RECEIVED' : transactionType,
+    rentMonth: entry.rentMonth || '',
+    categoryName: entry.categoryId?.name || (isRent ? 'Rental Income' : entry.entryType),
+    parentCategoryName: entry.categoryId?.parentCategoryId?.name || '',
+    drAccount: debitAccount?.name || (type === 'TENANT' ? 'Tenant Receivable' : ''),
+    crAccount: entry.crAccountId?.name || (type === 'TENANT' ? 'Tenant Receivable Cleared' : ''),
+    propertyName: entry.propertyId?.propertyName || entry.propertyId?.plazaName || '',
+    tenantName: entry.tenantId?.tenantName || entry.tenantId?.fullName || entry.tenantId?.name || '',
+    reference: entry.referenceNumber || '',
+    amount: round2(entry.amount || 0),
+    debit: round2(debit),
+    credit: round2(credit),
+    balance: 0,
+    status: 'PENDING_VERIFICATION',
+    pendingStatus: entry.status,
+    isPendingVerification: true,
+    createdBy: entry.submittedBy?.name || entry.submittedByName || 'System',
+  };
 };
 
 /**
@@ -903,6 +1050,31 @@ export const getLedgerReportData = async (queryParams = {}) => {
       closingBalance = round2(runningBal);
     }
 
+    const pendingEntries = await getPendingLedgerEntries({
+      type,
+      entityId,
+      unitId,
+      periodStart,
+      periodEnd,
+      searchRegex: sRegex,
+      targetEntity,
+    });
+    const officialEntries = ledgerEntries;
+    ledgerEntries = [...officialEntries, ...pendingEntries.map((entry) => mapPendingLedgerEntry(entry, type, entityId))]
+      .sort((a, b) => {
+        const dateDifference = new Date(a.date || 0) - new Date(b.date || 0);
+        return dateDifference;
+      });
+
+    let officialBalance = openingBalance;
+    for (const entry of ledgerEntries) {
+      if (entry.isPendingVerification) {
+        entry.balance = round2(officialBalance);
+      } else if (Number.isFinite(Number(entry.balance))) {
+        officialBalance = Number(entry.balance);
+      }
+    }
+
     let datePresetDisplay = datePreset;
     if (datePreset === 'THIS_MONTH') datePresetDisplay = 'This Month';
     else if (datePreset === 'PREVIOUS_MONTH') datePresetDisplay = 'Previous Month';
@@ -928,7 +1100,8 @@ export const getLedgerReportData = async (queryParams = {}) => {
         totalDebit,
         totalCredit,
         closingBalance,
-        entryCount: ledgerEntries.length,
+        entryCount: officialEntries.length,
+        pendingEntryCount: pendingEntries.length,
       },
       entries: ledgerEntries,
     };
@@ -1054,6 +1227,7 @@ export const downloadAllTransactionsPDF = async (req, res) => {
         transactions: result.transactions,
         summary: result.summary,
         totalCount: result.pagination.total,
+        pendingEntryCount: result.pendingEntryCount,
         periodLabel,
         filterSummary: filterParts.length ? filterParts.join(' | ') : '',
       },

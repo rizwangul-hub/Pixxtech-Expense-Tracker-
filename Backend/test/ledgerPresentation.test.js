@@ -5,6 +5,7 @@ import {
   getLiquidityLedgerAmounts,
   getLiquidityStatementAmounts,
 } from '../services/ledgerPresentation.js';
+import { toPendingTransactionForDisplay } from '../services/ledgerService.js';
 
 const bankAccountId = 'bank-account';
 
@@ -102,4 +103,27 @@ test('monthly bank statement headings preserve existing Uraan and Kamran labels'
     title: 'Allied Bank',
     subtitle: 'Kamran Ijaz Sb',
   });
+});
+
+test('pending ledger display rows retain edited values and remain explicitly unverified', () => {
+  const pending = toPendingTransactionForDisplay({
+    _id: 'pending-1',
+    entryType: 'EXPENSE',
+    status: 'EDITED',
+    date: new Date('2026-06-01T00:00:00.000Z'),
+    voucherNo: 'EXP-101',
+    detail: 'Updated generator repair',
+    amount: 1250,
+    categoryId: { _id: 'category-1', name: 'Repairs' },
+    drAccountId: { _id: 'account-1', name: 'Repairs' },
+    crAccountId: { _id: 'account-2', name: 'Cash' },
+    submittedByName: 'Sarfraz',
+  });
+
+  assert.equal(pending.detail, 'Updated generator repair');
+  assert.equal(pending.amount, 1250);
+  assert.equal(pending.status, 'PENDING_VERIFICATION');
+  assert.equal(pending.pendingStatus, 'EDITED');
+  assert.equal(pending.isPendingVerification, true);
+  assert.equal(pending.reportCategory, 'Payments');
 });

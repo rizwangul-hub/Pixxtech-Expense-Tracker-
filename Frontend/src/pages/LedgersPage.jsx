@@ -599,10 +599,14 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Posted Transactions History ({summary.entryCount || entries.length} Entries)
+                  Ledger Entries ({summary.entryCount || 0} posted
+                  {summary.pendingEntryCount ? ` + ${summary.pendingEntryCount} unverified` : ''})
                 </h3>
                 <span className="text-xs font-semibold text-slate-500">
-                  Official Real Database Records &bull; {ledgerData?.ledgerTitle}
+                  {summary.pendingEntryCount
+                    ? 'Unverified entries are for review only and excluded from official totals and balances. • '
+                    : 'Official Real Database Records • '}
+                  {ledgerData?.ledgerTitle}
                 </span>
               </div>
               <button
@@ -647,12 +651,13 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
                       <th className="p-3 text-right">Debit (PKR)</th>
                       <th className="p-3 text-right">Credit (PKR)</th>
                       <th className="p-3 text-right">Running Total</th>
+                      <th className="p-3 text-center">Status</th>
                       <th className="p-3 text-center">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 font-semibold text-slate-900">
                     {entries.map((tx) => (
-                      <tr key={tx._id} className="hover:bg-slate-50 transition">
+                      <tr key={tx._id} className={tx.isPendingVerification ? 'bg-amber-50/70 hover:bg-amber-50 transition' : 'hover:bg-slate-50 transition'}>
                         <td className="p-3 whitespace-nowrap text-slate-600 font-mono">
                           {tx.date ? new Date(tx.date).toLocaleDateString('en-GB') : '-'}
                         </td>
@@ -689,8 +694,15 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
                           {formatPKR(tx.balance)}
                         </td>
                         <td className="p-3 whitespace-nowrap text-center">
+                          {tx.isPendingVerification && (
+                            <span className="px-2 py-1 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black">
+                              UNVERIFIED
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 whitespace-nowrap text-center">
                           <div className="flex items-center justify-center gap-1">
-                            {tx.transactionType !== 'RENT_DUE' && (
+                            {tx.transactionType !== 'RENT_DUE' && !tx.isPendingVerification && (
                               <button
                                 onClick={() => setPrintVoucherId(tx.transactionId || tx._id)}
                                 className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-900 transition"
@@ -748,6 +760,12 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
                   </div>
                 </div>
               </div>
+
+              {activeModalTx.isPendingVerification && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
+                  UNVERIFIED — this submission is awaiting verification and is excluded from official balances.
+                </div>
+              )}
 
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-500">Transaction Narration</span>

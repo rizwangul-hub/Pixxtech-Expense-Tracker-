@@ -242,10 +242,16 @@ export function FinancialReportsPage({ currentUser }) {
     return transactionSectionOrder
       .map((category) => {
         const rows = transactions.filter((tx) => resolveTransactionCategory(tx) === category);
+        const pendingCount = rows.filter((tx) => tx.isPendingVerification).length;
         return {
           category,
           rows,
-          totalAmount: rows.reduce((total, tx) => total + Number(tx.amount || 0), 0),
+          pendingCount,
+          postedCount: rows.length - pendingCount,
+          totalAmount: rows.reduce(
+            (total, tx) => total + (tx.isPendingVerification ? 0 : Number(tx.amount || 0)),
+            0
+          ),
         };
       })
       .filter((section) => section.rows.length > 0);
@@ -1117,6 +1123,12 @@ export function FinancialReportsPage({ currentUser }) {
 
           {/* Transactions Table */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+            {txReportData?.pendingEntryCount > 0 && (
+              <div className="px-4 py-2.5 bg-amber-950/60 border-b border-amber-800/60 text-xs text-amber-200">
+                <strong>{txReportData.pendingEntryCount} unverified {txReportData.pendingEntryCount === 1 ? 'entry' : 'entries'}</strong>
+                {' '}are included for review and excluded from official totals until verified.
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-300">
                 <thead className="bg-slate-950 text-slate-400 uppercase font-bold text-[9px] tracking-wider border-b border-slate-800">
@@ -1126,6 +1138,7 @@ export function FinancialReportsPage({ currentUser }) {
                     <th className="py-2.5 px-3">Transaction Detail</th>
                     <th className="py-2.5 px-3">Account Head</th>
                     <th className="py-2.5 px-3">Type</th>
+                    <th className="py-2.5 px-3">Status</th>
                     <th className="py-2.5 px-3">Account (Dr.)</th>
                     <th className="py-2.5 px-3">Account (Cr.)</th>
                     <th className="py-2.5 px-3 text-right">Amount (Rs.)</th>
@@ -1135,25 +1148,26 @@ export function FinancialReportsPage({ currentUser }) {
                 <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
                   {txReportLoading ? (
                     <tr>
-                      <td colSpan="9" className="py-12 text-center text-slate-500 font-sans">
+                      <td colSpan="10" className="py-12 text-center text-slate-500 font-sans">
                         Loading master journal entries...
                       </td>
                     </tr>
                   ) : !txReportData?.transactions?.length ? (
                     <tr>
-                      <td colSpan="9" className="py-12 text-center text-slate-500 font-sans">
+                      <td colSpan="10" className="py-12 text-center text-slate-500 font-sans">
                         No transactions match the selected filters.
                       </td>
                     </tr>
                   ) : (
                     transactionSections.flatMap((section) => [
                       <tr key={`section-${section.category}`} className="border-y border-slate-700 bg-slate-800/80 font-sans">
-                        <td colSpan="9" className="px-3 py-2">
+                        <td colSpan="10" className="px-3 py-2">
                           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                             <span className="font-bold text-slate-100">
                               {section.category}
                               <span className="ml-2 text-[10px] font-medium text-slate-400">
-                                {section.rows.length} {section.rows.length === 1 ? 'transaction' : 'transactions'}
+                                {section.postedCount} posted
+                                {section.pendingCount ? ` + ${section.pendingCount} unverified` : ''}
                               </span>
                             </span>
                             <span className="text-[10px] font-bold text-slate-300">
@@ -1186,6 +1200,13 @@ export function FinancialReportsPage({ currentUser }) {
                                 {categoryLabel}
                               </span>
                             </td>
+                            <td className="py-2 px-3 whitespace-nowrap">
+                              {tx.isPendingVerification && (
+                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-amber-950 text-amber-200 border-amber-700/70">
+                                  UNVERIFIED
+                                </span>
+                              )}
+                            </td>
                             <td className="py-2 px-3 font-sans text-emerald-400 truncate max-w-[140px]" title={drDisplay}>
                               {drDisplay}
                             </td>
@@ -1196,13 +1217,17 @@ export function FinancialReportsPage({ currentUser }) {
                               {formatPKR(tx.amount)}
                             </td>
                             <td className="py-2 px-3 text-center">
-                              <button
-                                onClick={() => handleViewVoucher(tx.voucherId?._id || tx.voucherId, tx.voucherNo)}
-                                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-                                title="View Full Voucher"
-                              >
-                                <Eye size={12} />
-                              </button>
+                              {tx.isPendingVerification ? (
+                                <span className="text-[9px] text-amber-300 font-sans">Awaiting verification</span>
+                              ) : (
+                                <button
+                                  onClick={() => handleViewVoucher(tx.voucherId?._id || tx.voucherId, tx.voucherNo)}
+                                  className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                                  title="View Full Voucher"
+                                >
+                                  <Eye size={12} />
+                                </button>
+                              )}
                             </td>
                           </tr>
                         );

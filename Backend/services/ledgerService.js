@@ -1440,8 +1440,125 @@ export const syncLegacyTransactionsToVouchers = async () => {
   return { syncedCount: orphanedTxs.length, createdVouchers };
 };
 
+const pendingEntryTypeToTransactionType = {
+  RENT: 'INCOME',
+  EXPENSE: 'EXPENSE',
+  TRANSFER: 'TRANSFER',
+  SALARY: 'EXPENSE',
+  OTHER_INCOME: 'INCOME',
+};
+
+const pendingEntryTypeToReportCategory = {
+  RENT: 'Rent',
+  EXPENSE: 'Payments',
+  TRANSFER: 'Transfer',
+  SALARY: 'Payments',
+  OTHER_INCOME: 'Other Income',
+};
+
+export const toPendingTransactionForDisplay = (entry) => ({
+  _id: entry._id,
+  date: entry.date,
+  voucherNo: entry.voucherNo,
+  detail: entry.detail || entry.entryData?.detail || entry.entryData?.narration || entry.entryType,
+  amount: entry.amount,
+  transactionType: pendingEntryTypeToTransactionType[entry.entryType] || 'EXPENSE',
+  reportCategory: pendingEntryTypeToReportCategory[entry.entryType] || 'Payments',
+  sourceModule: entry.entryType === 'RENT'
+    ? 'RENT_RECEIVED'
+    : entry.entryType === 'OTHER_INCOME'
+      ? 'OTHER_INCOME'
+      : entry.entryType,
+  drAccountId: entry.entryType === 'RENT' || entry.entryType === 'OTHER_INCOME'
+    ? (entry.receivingAccountId || entry.drAccountId)
+    : entry.drAccountId,
+  crAccountId: entry.crAccountId,
+  categoryId: entry.categoryId,
+  propertyId: entry.propertyId,
+  unitId: entry.unitId,
+  tenantId: entry.tenantId,
+  expenseClassification: entry.expenseClassification,
+  reference: entry.referenceNumber || '',
+  createdBy: { name: entry.submittedByName || 'System' },
+  status: 'PENDING_VERIFICATION',
+  pendingStatus: entry.status,
+  isPendingVerification: true,
+});
+
+const buildPendingTransactionsQuery = (filters, transactionQuery) => {
+  const { status, accountId, drAccountId, crAccountId } = filters;
+  const pendingQuery = { status: { $in: ['PENDING_VERIFICATION', 'EDITED'] } };
+  const clauses = [];
+
+  if (transactionQuery.date) pendingQuery.date = transactionQuery.date;
+  if (transactionQuery.voucherNo) pendingQuery.voucherNo = transactionQuery.voucherNo;
+  if (transactionQuery.categoryId) pendingQuery.categoryId = transactionQuery.categoryId;
+  if (transactionQuery.propertyId) pendingQuery.propertyId = transactionQuery.propertyId;
+  if (transactionQuery.expenseClassification) pendingQuery.expenseClassification = transactionQuery.expenseClassification;
+
+  if (accountId) {
+    clauses.push({
+      $or: [
+        { drAccountId: accountId },
+        { crAccountId: accountId },
+        { receivingAccountId: accountId },
+      ],
+    });
+  } else {
+    if (drAccountId) clauses.push({ $or: [{ drAccountId }, { receivingAccountId: drAccountId }] });
+    if (crAccountId) clauses.push({ $or: [{ crAccountId }, { receivingAccountId: crAccountId }] });
+  }
+
+  let allowedEntryTypes = null;
+  if (filters.reportCategory && filters.reportCategory !== 'ALL') {
+    const reportTypes = {
+      Rent: ['RENT'],
+      Payments: ['EXPENSE', 'SALARY'],
+      Transfer: ['TRANSFER'],
+      'Other Income': ['OTHER_INCOME'],
+    };
+    allowedEntryTypes = reportTypes[filters.reportCategory] || [];
+  }
+
+  if (filters.transactionType && filters.transactionType !== 'ALL') {
+    const entryTypes = {
+      INCOME: ['RENT', 'OTHER_INCOME'],
+      EXPENSE: ['EXPENSE', 'SALARY'],
+      TRANSFER: ['TRANSFER'],
+    };
+    const transactionTypes = entryTypes[filters.transactionType] || [];
+    allowedEntryTypes = allowedEntryTypes
+      ? allowedEntryTypes.filter((entryType) => transactionTypes.includes(entryType))
+      : transactionTypes;
+  }
+  if (allowedEntryTypes) pendingQuery.entryType = { $in: allowedEntryTypes };
+
+  if (status && status !== 'ALL') {
+    if (['PENDING_VERIFICATION', 'EDITED'].includes(status)) {
+      pendingQuery.status = status;
+    } else {
+      pendingQuery.status = '__NO_PENDING_MATCH__';
+    }
+  }
+
+  if (filters.search?.trim()) {
+    const searchRegex = { $regex: filters.search.trim(), $options: 'i' };
+    clauses.push({
+      $or: [
+        { voucherNo: searchRegex },
+        { detail: searchRegex },
+        { referenceNumber: searchRegex },
+        { submittedByName: searchRegex },
+      ],
+    });
+  }
+
+  if (clauses.length) pendingQuery.$and = clauses;
+  return pendingQuery;
+};
+
 /**
- * Filtered, paginated central transaction ledger query with exact summary totals
+ * Filtered, paginated central transaction ledger query with exact posted-only summary totals.
  */
 export const getTransactionsFiltered = async (filters = {}) => {
   const {
@@ -1546,10 +1663,13 @@ export const getTransactionsFiltered = async (filters = {}) => {
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
   const skip = (pageNum - 1) * limitNum;
+  const pendingQuery = buildPendingTransactionsQuery(filters, query);
+  const pendingLimit = skip + limitNum;
 
   // Execute pagination and query in parallel
-  const [totalRecords, transactions, allFilteredTxs] = await Promise.all([
+  const [postedCount, pendingCount, postedTransactions, pendingEntries, allFilteredTxs] = await Promise.all([
     Transaction.countDocuments(query),
+    PendingEntry.countDocuments(pendingQuery),
     Transaction.find(query)
       .populate({
         path: 'categoryId',
@@ -1562,8 +1682,22 @@ export const getTransactionsFiltered = async (filters = {}) => {
       .populate('voucherId', 'voucherNumber voucherDate voucherType totalAmount status')
       .populate('createdBy', 'name email role')
       .sort({ date: -1, voucherNo: -1, createdAt: -1 })
-      .skip(skip)
-      .limit(limitNum)
+      .limit(pendingLimit)
+      .lean(),
+    PendingEntry.find(pendingQuery)
+      .populate({
+        path: 'categoryId',
+        select: 'name type isRentalHead parentCategoryId isMainHead',
+        populate: { path: 'parentCategoryId', select: 'name' },
+      })
+      .populate('drAccountId', 'name type currentBalance bankName cashHolder')
+      .populate('crAccountId', 'name type currentBalance bankName cashHolder')
+      .populate('receivingAccountId', 'name type currentBalance bankName cashHolder')
+      .populate('propertyId', 'plazaName location units')
+      .populate('tenantId', 'tenantName fullName name')
+      .populate('submittedBy', 'name email role')
+      .sort({ date: -1, voucherNo: -1, createdAt: -1 })
+      .limit(pendingLimit)
       .lean(),
     // Summary aggregation without pagination
     Transaction.find(query, {
@@ -1578,6 +1712,19 @@ export const getTransactionsFiltered = async (filters = {}) => {
       status: 1,
     }).lean(),
   ]);
+
+  const pendingTransactions = pendingEntries.map((entry) => ({
+    ...toPendingTransactionForDisplay(entry),
+    createdBy: entry.submittedBy || { name: entry.submittedByName || 'System' },
+  }));
+  const transactions = [...postedTransactions, ...pendingTransactions]
+    .sort((a, b) => {
+    const dateDifference = new Date(b.date || 0) - new Date(a.date || 0);
+    if (dateDifference) return dateDifference;
+    return String(b.voucherNo || '').localeCompare(String(a.voucherNo || ''));
+    })
+    .slice(skip, skip + limitNum);
+  const totalRecords = postedCount + pendingCount;
 
   // Exact Summary Computations
   let filteredLineTotal = 0;
@@ -1650,6 +1797,7 @@ export const getTransactionsFiltered = async (filters = {}) => {
       limit: limitNum,
       pages: Math.ceil(totalRecords / limitNum),
     },
+    pendingEntryCount: pendingCount,
     summary: {
       filteredLineTotal,
       filteredVoucherTotal,
