@@ -1,6 +1,7 @@
 import React from 'react';
 import { Rocket, RefreshCw } from 'lucide-react';
 import { useSystemUpdate } from '../../context/SystemUpdateContext.jsx';
+import { DuroodLoader } from '../DuroodLoader.jsx';
 
 export const UpdateFloatingPill = () => {
   const { updateAvailable, updateInfo, snoozed, requestSystemUpdate, isRefreshing } =
@@ -31,10 +32,14 @@ export const UpdateFloatingPill = () => {
           Update Ready {updateInfo.version ? `(v${updateInfo.version})` : ''} &bull; Refresh
         </span>
 
-        <RefreshCw
-          size={12}
-          className={`text-slate-400 group-hover:text-sky-400 ${isRefreshing ? 'animate-spin' : ''}`}
-        />
+        {isRefreshing ? (
+          <DuroodLoader variant="inline" className="text-sky-300" />
+        ) : (
+          <RefreshCw
+            size={12}
+            className="text-slate-400 group-hover:text-sky-400"
+          />
+        )}
       </button>
     </div>
   );

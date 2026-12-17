@@ -17,6 +17,7 @@ import {
 import { transfersAPI, accountsAPI, uploadAPI } from '../services/api.js';
 import { EvidenceImageUpload } from '../components/EvidenceImageUpload.jsx';
 import { formatPKR, formatDate } from '../utils/formatters.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function TransfersPage({ currentUser, onSelectAccount }) {
   const [transfers, setTransfers] = useState([]);
@@ -321,11 +322,8 @@ export function TransfersPage({ currentUser, onSelectAccount }) {
             <tbody className="divide-y divide-slate-800/60">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="py-8 text-center text-slate-500">
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />
-                      Loading internal fund transfers...
-                    </div>
+                  <td colSpan="8" className="py-8 text-center">
+                    <DuroodLoader variant="section" className="py-2" />
                   </td>
                 </tr>
               ) : transfers.length === 0 ? (
@@ -630,8 +628,7 @@ export function TransfersPage({ currentUser, onSelectAccount }) {
                   disabled={submitting}
                   className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  {submitting && <span className="h-2 w-2 rounded-full bg-white animate-pulse" />}
-                  Execute Transfer
+                  {submitting ? <DuroodLoader variant="inline" className="text-white" /> : 'Execute Transfer'}
                 </button>
               </div>
             </form>

@@ -18,6 +18,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { formatPKR, formatDate } from '../utils/formatters.js';
+import { DuroodLoader } from './DuroodLoader.jsx';
 import {
   downloadReceiptImage,
   downloadAllReceipts,
@@ -151,8 +152,14 @@ export function ReceiptViewerModal({ entry, onClose }) {
               className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition disabled:opacity-50"
               title="Download official A4 PDF with top voucher details + receipt image"
             >
-              <Download size={13} className={downloading && downloadType === 'pdf' ? 'animate-bounce' : ''} />
-              <span>{downloading && downloadType === 'pdf' ? 'Generating...' : 'Download PDF Slip'}</span>
+              {downloading && downloadType === 'pdf' ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <Download size={13} />
+                  <span>Download PDF Slip</span>
+                </>
+              )}
             </button>
 
             <button
@@ -162,8 +169,14 @@ export function ReceiptViewerModal({ entry, onClose }) {
               className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition disabled:opacity-50 hidden sm:flex"
               title="Download formatted receipt slip as JPEG Image"
             >
-              <Download size={13} className={downloading && downloadType === 'image' ? 'animate-bounce' : ''} />
-              <span>Download Image (.jpg)</span>
+              {downloading && downloadType === 'image' ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <Download size={13} />
+                  <span>Download Image (.jpg)</span>
+                </>
+              )}
             </button>
 
             <button
@@ -478,8 +491,14 @@ export function ReceiptViewerModal({ entry, onClose }) {
               className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition disabled:opacity-50"
               title="Download official PDF document"
             >
-              <Download size={13} className={downloading && downloadType === 'pdf' ? 'animate-bounce' : ''} />
-              <span>{downloading && downloadType === 'pdf' ? 'Preparing PDF...' : 'Download Full PDF Slip'}</span>
+              {downloading && downloadType === 'pdf' ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <Download size={13} />
+                  <span>Download Full PDF Slip</span>
+                </>
+              )}
             </button>
           </div>
         </div>

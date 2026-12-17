@@ -465,7 +465,7 @@ export function CommunicationsProvider({ user, onOpenMessages, children }) {
     (async () => {
       try {
         setBootstrapError('');
-        const info = responseData(await communicationsAPI.getBootstrap());
+        const info = responseData(await communicationsAPI.getBootstrap({ silentLoading: true }));
         if (!mounted) return;
         setBootstrap(info);
         selfUserIdRef.current = String(info.self?.id || '');
@@ -478,7 +478,7 @@ export function CommunicationsProvider({ user, onOpenMessages, children }) {
         })));
         realtime = new Realtime({
           authCallback: (_params, callback) => {
-            communicationsAPI.getToken().then((result) => callback(null, responseData(result)))
+            communicationsAPI.getToken({ silentLoading: true }).then((result) => callback(null, responseData(result)))
               .catch((error) => callback(error, null));
           },
         });
@@ -565,7 +565,7 @@ export function CommunicationsProvider({ user, onOpenMessages, children }) {
           pollTimer = window.setInterval(async () => {
             if (!mounted) return;
             try {
-              const fresh = responseData(await communicationsAPI.getBootstrap());
+              const fresh = responseData(await communicationsAPI.getBootstrap({ silentLoading: true }));
               if (!mounted || !fresh) return;
               setUnreadCount(Number(fresh.unreadCount) || 0);
               if (Array.isArray(fresh.unreadMessages) && fresh.unreadMessages.length > 0) {

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { attendanceTakerAPI } from '../services/api.js';
 import logo from '../assets/image/logo.png';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const OFFICES = [
   { key: 'AMIN_PARK', label: 'Amin Park' },
@@ -155,7 +156,13 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
               onClick={() => run('IN', editTime || row.shiftOpeningTime)}
               className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white-keep active:scale-[0.98] disabled:opacity-60"
             >
-              <Clock size={16} /> {saving ? 'Saving…' : 'Save time in'}
+              {saving ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <Clock size={16} /> Save time in
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -257,7 +264,7 @@ const EmployeeCard = ({ row, canEdit, saving, onAction }) => {
             }
             className="self-end rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white-keep disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Save time out'}
+            {saving ? <DuroodLoader variant="inline" className="text-white" /> : 'Save time out'}
           </button>
         </div>
       )}
@@ -450,7 +457,7 @@ export const AttendanceTakerApp = ({ user, onLogout }) => {
                 className="rounded-lg border border-slate-800 p-2 text-slate-300 disabled:opacity-40"
                 aria-label="Refresh"
               >
-                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={16} />}
               </button>
             </div>
           </div>
@@ -481,7 +488,7 @@ export const AttendanceTakerApp = ({ user, onLogout }) => {
         )}
 
         {loading && !sheet ? (
-          <p className="py-16 text-center text-sm text-slate-400">Loading staff…</p>
+          <DuroodLoader variant="section" className="py-16" />
         ) : sheet?.rows.length === 0 ? (
           <p className="py-16 text-center text-sm text-slate-400">No staff listed for {officeLabel}.</p>
         ) : (
@@ -507,7 +514,13 @@ export const AttendanceTakerApp = ({ user, onLogout }) => {
             onClick={handleDownload}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3.5 text-sm font-bold text-white-keep disabled:opacity-60"
           >
-            <FileDown size={18} /> {downloading ? 'Preparing PDF…' : `Download ${officeLabel} PDF`}
+            {downloading ? (
+              <DuroodLoader variant="inline" className="text-white" />
+            ) : (
+              <>
+                <FileDown size={18} /> Download {officeLabel} PDF
+              </>
+            )}
           </button>
         </div>
       </div>

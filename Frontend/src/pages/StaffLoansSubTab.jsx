@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { staffAPI } from '../services/api.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const formatPKR = (val) => {
   return new Intl.NumberFormat('en-PK', {
@@ -288,7 +289,13 @@ export const StaffLoansSubTab = ({ employees = [], onRefresh }) => {
                       : 'bg-emerald-600 hover:bg-emerald-500'
                   }`}
                 >
-                  {saving ? 'Processing...' : loanType === 'DISBURSEMENT' ? 'Issue Loan' : 'Record Repayment'}
+                  {saving ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : loanType === 'DISBURSEMENT' ? (
+                    'Issue Loan'
+                  ) : (
+                    'Record Repayment'
+                  )}
                 </button>
               </div>
             </form>
@@ -320,7 +327,7 @@ export const StaffLoansSubTab = ({ employees = [], onRefresh }) => {
 
             <div className="flex-1 overflow-y-auto pr-1">
               {historyLoading ? (
-                <div className="py-12 text-center text-xs text-slate-400">Loading loan timeline...</div>
+                <DuroodLoader variant="section" className="py-12" />
               ) : historyLogs.length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-500 font-medium">
                   No loan transactions recorded for this employee yet.

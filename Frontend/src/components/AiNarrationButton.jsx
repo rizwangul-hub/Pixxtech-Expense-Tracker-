@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Sparkles, Loader2, Check } from 'lucide-react';
+import { Sparkles, Check } from 'lucide-react';
 import { aiAPI } from '../services/api.js';
+import { DuroodLoader } from './DuroodLoader.jsx';
 
 /**
  * Reusable AI Narration Enhancement Button powered by Google Gemini
@@ -63,10 +64,7 @@ export const AiNarrationButton = ({
         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700 active:scale-95 transition-all shadow-xs border border-indigo-400/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         {loading ? (
-          <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-            <span>Gemini Analyzing...</span>
-          </>
+          <DuroodLoader variant="inline" className="text-white" />
         ) : status === 'success' ? (
           <>
             <Check className="w-3.5 h-3.5 text-emerald-200" />

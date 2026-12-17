@@ -63,7 +63,7 @@ export function MainLayout({
     let isMounted = true;
     const fetchPendingCount = async () => {
       try {
-        const sumRes = await verificationAPI.getSummary();
+        const sumRes = await verificationAPI.getSummary({ silentLoading: true });
         const data = sumRes.data || sumRes || {};
         const count = typeof data.totalPendingCount === 'number' ? data.totalPendingCount : 0;
         if (isMounted) {

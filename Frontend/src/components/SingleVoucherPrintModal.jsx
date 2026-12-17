@@ -3,6 +3,7 @@ import { Printer, Download, X, CheckCircle2, AlertTriangle, ShieldCheck, Refresh
 import { vouchersAPI } from '../services/api.js';
 import { formatPKR } from '../utils/formatters.js';
 import { downloadReceiptImage, downloadAllReceipts } from '../utils/downloadReceipt.js';
+import { DuroodLoader } from './DuroodLoader.jsx';
 
 // Image assets
 import pixxLogo from '../assets/image/logo.png';
@@ -71,9 +72,8 @@ export function SingleVoucherPrintModal({ transactionId, voucherId, initialData,
   if (loading) {
     return (
       <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl p-6 text-center space-y-3 shadow-xl border border-slate-200">
-          <RefreshCw size={24} className="animate-spin text-blue-600 mx-auto" />
-          <div className="text-xs font-bold text-slate-700">Retrieving official transaction record...</div>
+        <div className="bg-white rounded-2xl p-6 text-center shadow-xl border border-slate-200">
+          <DuroodLoader variant="section" className="py-2" />
         </div>
       </div>
     );
@@ -119,8 +119,14 @@ export function SingleVoucherPrintModal({ transactionId, voucherId, initialData,
               className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs shadow-md transition"
               title="Download official A4 PDF"
             >
-              <Download size={14} />
-              {downloadingPdf ? 'Downloading...' : 'PDF'}
+              {downloadingPdf ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <Download size={14} />
+                  <span>PDF</span>
+                </>
+              )}
             </button>
             <button
               onClick={handlePrint}
@@ -128,8 +134,14 @@ export function SingleVoucherPrintModal({ transactionId, voucherId, initialData,
               className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs shadow-md transition"
               title="Print exact PDF voucher"
             >
-              <Printer size={14} />
-              {printingPdf ? 'Printing...' : 'Print'}
+              {printingPdf ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <Printer size={14} />
+                  <span>Print</span>
+                </>
+              )}
             </button>
             {data.attachments && data.attachments.length > 0 && (
               <button

@@ -1,5 +1,6 @@
 import { verificationAPI } from '../services/api.js';
 import { formatPKR, formatDate } from './formatters.js';
+import { trackAsyncOperation } from './loadingTracker.js';
 
 /**
  * Utility to reliably download purchase / receipt evidence images in the browser.
@@ -11,40 +12,42 @@ export async function downloadReceiptImage(url, preferredFilename) {
 
   const cleanFilename = (preferredFilename || 'receipt.jpg').replace(/[/\\?%*:|"<>]/g, '-');
 
-  try {
-    const response = await fetch(url, { mode: 'cors' });
-    if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-    const blob = await response.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
+  return trackAsyncOperation(async () => {
+    try {
+      const response = await fetch(url, { mode: 'cors' });
+      if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
 
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = cleanFilename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(blobUrl);
-    return true;
-  } catch (error) {
-    console.warn('Direct blob download failed, trying Cloudinary attachment URL fallback:', error);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = cleanFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+      return true;
+    } catch (error) {
+      console.warn('Direct blob download failed, trying Cloudinary attachment URL fallback:', error);
 
-    // If Cloudinary URL, inject fl_attachment transformation to force browser download
-    let directUrl = url;
-    if (url.includes('cloudinary.com') && url.includes('/upload/')) {
-      const sanitizedName = cleanFilename.replace(/\.[^/.]+$/, '');
-      directUrl = url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(sanitizedName)}/`);
+      // If Cloudinary URL, inject fl_attachment transformation to force browser download
+      let directUrl = url;
+      if (url.includes('cloudinary.com') && url.includes('/upload/')) {
+        const sanitizedName = cleanFilename.replace(/\.[^/.]+$/, '');
+        directUrl = url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(sanitizedName)}/`);
+      }
+
+      const link = document.createElement('a');
+      link.href = directUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.download = cleanFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return true;
     }
-
-    const link = document.createElement('a');
-    link.href = directUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.download = cleanFilename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    return true;
-  }
+  });
 }
 
 /**

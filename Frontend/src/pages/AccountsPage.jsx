@@ -24,6 +24,7 @@ import {
 import { accountsAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin } from '../utils/permissions.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const KNOWN_CUSTODIANS = [
   'Majid Javed',
@@ -266,8 +267,14 @@ export function AccountsPage({ currentUser, onSelectAccount, onNavigateToTransfe
                 className="bg-violet-700 hover:bg-violet-600 disabled:opacity-60 text-white font-bold px-4 py-2 rounded-lg text-xs transition flex items-center gap-2 shadow-sm"
                 title="Recompute all account balances from actual transaction records"
               >
-                <RefreshCw size={14} className={reconciling ? 'animate-spin' : ''} />
-                {reconciling ? 'Reconciling...' : 'Reconcile Balances'}
+                {reconciling ? (
+                  <DuroodLoader variant="inline" className="text-white" />
+                ) : (
+                  <>
+                    <RefreshCw size={14} />
+                    Reconcile Balances
+                  </>
+                )}
               </button>
             )}
             {userIsAdmin && (
@@ -429,11 +436,8 @@ export function AccountsPage({ currentUser, onSelectAccount, onNavigateToTransfe
             <tbody className="divide-y divide-slate-800/60">
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="py-8 text-center text-slate-500">
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                      Loading financial accounts...
-                    </div>
+                  <td colSpan="7" className="py-8 text-center">
+                    <DuroodLoader variant="section" className="py-2" />
                   </td>
                 </tr>
               ) : accounts.length === 0 ? (
@@ -815,8 +819,13 @@ export function AccountsPage({ currentUser, onSelectAccount, onNavigateToTransfe
                   disabled={submitting}
                   className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  {submitting && <span className="h-2 w-2 rounded-full bg-white animate-pulse" />}
-                  {editingAccount ? 'Update Account' : 'Save Account'}
+                  {submitting ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : editingAccount ? (
+                    'Update Account'
+                  ) : (
+                    'Save Account'
+                  )}
                 </button>
               </div>
             </form>

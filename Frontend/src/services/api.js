@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { beginLoadingOperation, endLoadingOperation } from '../utils/loadingTracker.js';
 
 const configuredApiURL = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
 const apiBaseURL = configuredApiURL
@@ -69,12 +70,12 @@ export const uploadAPI = {
 };
 
 export const communicationsAPI = {
-  getBootstrap: async () => (await api.get('/communications/bootstrap')).data,
-  getToken: async () => (await api.post('/communications/token')).data,
-  getMessages: async (params = {}) => (await api.get('/communications/messages', { params })).data,
+  getBootstrap: async (config = {}) => (await api.get('/communications/bootstrap', config)).data,
+  getToken: async (config = {}) => (await api.post('/communications/token', undefined, config)).data,
+  getMessages: async (params = {}, config = {}) => (await api.get('/communications/messages', { params, ...config })).data,
   sendMessage: async (data) => (await api.post('/communications/messages', data)).data,
-  markDelivered: async (id) => (await api.post(`/communications/messages/${id}/delivered`)).data,
-  markRead: async () => (await api.post('/communications/messages/read')).data,
+  markDelivered: async (id) => (await api.post(`/communications/messages/${id}/delivered`, undefined, { silentLoading: true })).data,
+  markRead: async () => (await api.post('/communications/messages/read', undefined, { silentLoading: true })).data,
   uploadAttachment: async (file, onUploadProgress) => {
     const formData = new FormData();
     formData.append('file', file);
@@ -83,12 +84,12 @@ export const communicationsAPI = {
       onUploadProgress,
     })).data;
   },
-  getAttachmentUrl: async (id) => (await api.get(`/communications/attachments/${id}/url`)).data,
-  getCalls: async (params = {}) => (await api.get('/communications/calls', { params })).data,
+  getAttachmentUrl: async (id, config = {}) => (await api.get(`/communications/attachments/${id}/url`, config)).data,
+  getCalls: async (params = {}, config = {}) => (await api.get('/communications/calls', { params, ...config })).data,
   createCall: async (data) => (await api.post('/communications/calls', data)).data,
   updateCall: async (id, data) => (await api.patch(`/communications/calls/${id}`, data)).data,
-  sendSignal: async (id, data) => (await api.post(`/communications/calls/${id}/signals`, data)).data,
-  setTyping: async (typing) => (await api.post('/communications/typing', { typing })).data,
+  sendSignal: async (id, data) => (await api.post(`/communications/calls/${id}/signals`, data, { silentLoading: true })).data,
+  setTyping: async (typing) => (await api.post('/communications/typing', { typing }, { silentLoading: true })).data,
 };
 
 let activeRequestsCount = 0;
@@ -102,10 +103,20 @@ export const waitForActiveRequests = async (timeoutMs = 6000) => {
   return activeRequestsCount === 0;
 };
 
+const releaseLoadingToken = (config) => {
+  if (config && config.__duroodLoadingToken) {
+    endLoadingOperation(config.__duroodLoadingToken);
+    config.__duroodLoadingToken = null;
+  }
+};
+
 // Request interceptor: attach JWT token if present in localStorage and track in-flight count
 api.interceptors.request.use(
   (config) => {
     activeRequestsCount++;
+    if (!config?.silentLoading) {
+      config.__duroodLoadingToken = beginLoadingOperation();
+    }
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -114,6 +125,7 @@ api.interceptors.request.use(
   },
   (error) => {
     activeRequestsCount = Math.max(0, activeRequestsCount - 1);
+    releaseLoadingToken(error?.config);
     return Promise.reject(error);
   }
 );
@@ -122,10 +134,12 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => {
     activeRequestsCount = Math.max(0, activeRequestsCount - 1);
+    releaseLoadingToken(response?.config);
     return response;
   },
   (error) => {
     activeRequestsCount = Math.max(0, activeRequestsCount - 1);
+    releaseLoadingToken(error?.config);
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
@@ -150,11 +164,11 @@ export const authAPI = {
     }
   },
   heartbeat: async () => {
-    const res = await api.post('/auth/heartbeat');
+    const res = await api.post('/auth/heartbeat', undefined, { silentLoading: true });
     return res.data;
   },
-  getMe: async () => {
-    const res = await api.get('/auth/me');
+  getMe: async (config = {}) => {
+    const res = await api.get('/auth/me', config);
     return res.data;
   },
 };
@@ -920,8 +934,8 @@ export const verificationAPI = {
     const res = await api.get('/verification/pending', { params });
     return res.data;
   },
-  getSummary: async () => {
-    const res = await api.get('/verification/summary');
+  getSummary: async (config = {}) => {
+    const res = await api.get('/verification/summary', config);
     return res.data;
   },
   getMySubmissions: async () => {
@@ -1568,7 +1582,7 @@ export const aiAPI = {
 };
 
 export const systemAPI = {
-  getVersion: async () => (await api.get('/system/version')).data,
+  getVersion: async () => (await api.get('/system/version', { silentLoading: true })).data,
   getHistory: async () => (await api.get('/system/history')).data,
   publishUpdate: async (payload) => (await api.post('/system/publish-update', payload)).data,
   toggleUpdate: async (id) => (await api.patch(`/system/update/${id}/toggle`)).data,

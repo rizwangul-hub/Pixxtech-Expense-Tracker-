@@ -445,3 +445,49 @@ a.bg-emerald-600 {
     width: 0%;
   }
 }
+
+/* Durood Sharif Loading Typography & Subtle Animations */
+.durood-text {
+  font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Tahoma", "Arial Unicode MS", serif !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+  letter-spacing: 0;
+  word-spacing: 0.08em;
+}
+
+.durood-fade-in {
+  animation: duroodFadeIn 180ms ease-out both;
+}
+
+.durood-pulse {
+  animation: duroodGentlePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes duroodFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes duroodGentlePulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.015);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .durood-fade-in,
+  .durood-pulse {
+    animation: none !important;
+  }
+}

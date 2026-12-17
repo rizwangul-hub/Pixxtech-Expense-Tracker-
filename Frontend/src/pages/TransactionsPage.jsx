@@ -37,6 +37,7 @@ import { isAdmin, isVerifier } from '../utils/permissions.js';
 import { SingleVoucherPrintModal } from '../components/SingleVoucherPrintModal.jsx';
 import { ReceiptViewerModal } from '../components/ReceiptViewerModal.jsx';
 import { downloadAllReceipts } from '../utils/downloadReceipt.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function TransactionsPage({ user }) {
   const cachedUser = (() => {
@@ -632,7 +633,7 @@ export function TransactionsPage({ user }) {
             className="p-2 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl transition"
             title="Refresh Ledger"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <DuroodLoader variant="inline" /> : <RefreshCw className="w-4 h-4" />}
           </button>
 
           <button
@@ -642,8 +643,14 @@ export function TransactionsPage({ user }) {
             className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-700/20 transition"
             title="Download all visible transactions ledger as PDF"
           >
-            <Download className={`w-4 h-4 ${downloadingPdf ? 'animate-pulse' : ''}`} />
-            <span>{downloadingPdf ? 'Generating…' : 'Ledger PDF'}</span>
+            {downloadingPdf ? (
+              <DuroodLoader variant="inline" className="text-white" />
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                <span>Ledger PDF</span>
+              </>
+            )}
           </button>
 
           <button
@@ -653,8 +660,14 @@ export function TransactionsPage({ user }) {
             className="flex items-center gap-2 bg-teal-700 hover:bg-teal-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-lg shadow-teal-700/20 transition"
             title="Download all voucher slips with receipt evidence as a single merged multi-page PDF"
           >
-            <Download className={`w-4 h-4 ${downloadingEvidencePdf ? 'animate-pulse' : ''}`} />
-            <span>{downloadingEvidencePdf ? 'Generating…' : 'Evidence (PDF)'}</span>
+            {downloadingEvidencePdf ? (
+              <DuroodLoader variant="inline" className="text-white" />
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                <span>Evidence (PDF)</span>
+              </>
+            )}
           </button>
 
           <button
@@ -664,8 +677,14 @@ export function TransactionsPage({ user }) {
             className="flex items-center gap-2 bg-cyan-800 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed text-cyan-100 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-lg shadow-cyan-800/20 transition"
             title="Download all voucher evidence PDFs organized inside a ZIP archive"
           >
-            <Download className={`w-4 h-4 ${downloadingEvidenceZip ? 'animate-pulse' : ''}`} />
-            <span>{downloadingEvidenceZip ? 'Packaging…' : 'Evidence (ZIP)'}</span>
+            {downloadingEvidenceZip ? (
+              <DuroodLoader variant="inline" className="text-white" />
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                <span>Evidence (ZIP)</span>
+              </>
+            )}
           </button>
 
           <button
@@ -914,9 +933,8 @@ export function TransactionsPage({ user }) {
             <tbody className="divide-y divide-slate-800/60">
               {loading ? (
                 <tr>
-                  <td colSpan="11" className="py-12 text-center text-slate-500">
-                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500" />
-                    <span>Loading central ledger transactions...</span>
+                  <td colSpan="11" className="py-12 text-center">
+                    <DuroodLoader variant="section" className="py-2" />
                   </td>
                 </tr>
               ) : transactions.length === 0 ? (
@@ -1423,10 +1441,7 @@ export function TransactionsPage({ user }) {
                   className="px-5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl shadow-lg shadow-blue-600/20 transition flex items-center gap-2"
                 >
                   {formSubmitting ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Posting Voucher...</span>
-                    </>
+                    <DuroodLoader variant="inline" className="text-white" />
                   ) : (
                     <span>Post Voucher</span>
                   )}
@@ -1766,10 +1781,7 @@ export function TransactionsPage({ user }) {
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold transition disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {savingEdit ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Re-calculating Balances...</span>
-                    </>
+                    <DuroodLoader variant="inline" className="text-white" />
                   ) : (
                     <span>Save & Rebalance Accounts</span>
                   )}
@@ -1833,7 +1845,7 @@ export function TransactionsPage({ user }) {
                 onClick={handleReverseVoucher}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-xs font-semibold rounded-xl transition flex items-center gap-2"
               >
-                {reversing ? 'Reversing...' : 'Confirm Reversal'}
+                {reversing ? <DuroodLoader variant="inline" className="text-white" /> : 'Confirm Reversal'}
               </button>
             </div>
           </div>

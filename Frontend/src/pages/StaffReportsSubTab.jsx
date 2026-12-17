@@ -18,6 +18,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { staffAPI, attendanceAPI, payrollAPI } from '../services/api.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function StaffReportsSubTab() {
   const [reportType, setReportType] = useState('boss-pending'); // 'boss-pending' | 'audit' | 'location'
@@ -291,8 +292,14 @@ export function StaffReportsSubTab() {
                   className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm disabled:opacity-50"
                   title="Download official PDF report for Boss"
                 >
-                  <Download size={15} />
-                  {downloadingPDF ? 'Generating PDF...' : 'Download Boss PDF'}
+                  {downloadingPDF ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <>
+                      <Download size={15} />
+                      Download Boss PDF
+                    </>
+                  )}
                 </button>
                 <button
                   onClick={handlePrintBossPDF}
@@ -300,8 +307,14 @@ export function StaffReportsSubTab() {
                   className="bg-purple-950/80 hover:bg-purple-900 text-purple-300 border border-purple-800/60 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm disabled:opacity-50"
                   title="Open in printable viewer"
                 >
-                  <Printer size={15} />
-                  {printingPDF ? 'Opening...' : 'Print PDF'}
+                  {printingPDF ? (
+                    <DuroodLoader variant="inline" />
+                  ) : (
+                    <>
+                      <Printer size={15} />
+                      Print PDF
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -342,8 +355,8 @@ export function StaffReportsSubTab() {
 
           {/* Department / Workplace Groups */}
           {bossLoading ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-400 font-semibold animate-pulse">
-              Gathering pending salary records for {selectedMonth}...
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
+              <DuroodLoader variant="section" />
             </div>
           ) : filteredDepartments.length === 0 ? (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center space-y-2">
@@ -455,9 +468,7 @@ export function StaffReportsSubTab() {
           </div>
 
           {loading ? (
-            <div className="p-12 text-center text-slate-500 font-semibold animate-pulse">
-              Loading audit logs...
-            </div>
+            <DuroodLoader variant="section" className="p-12" />
           ) : auditLogs.length === 0 ? (
             <div className="p-12 text-center text-slate-500 font-semibold">
               No audit records logged yet.

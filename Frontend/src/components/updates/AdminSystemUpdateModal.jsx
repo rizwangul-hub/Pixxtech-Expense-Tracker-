@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { DuroodLoader } from '../DuroodLoader.jsx';
 import {
   Rocket,
   ShieldAlert,
@@ -266,8 +267,14 @@ export const AdminSystemUpdateModal = ({ isOpen, onClose }) => {
                 disabled={submitting}
                 className="px-5 py-2.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold rounded-xl shadow-lg transition flex items-center gap-2 disabled:opacity-50 cursor-pointer"
               >
-                <Send size={14} />
-                <span>{submitting ? 'Broadcasting...' : 'Publish & Broadcast Update'}</span>
+                {submitting ? (
+                  <DuroodLoader variant="inline" className="text-white" />
+                ) : (
+                  <>
+                    <Send size={14} />
+                    <span>Publish &amp; Broadcast Update</span>
+                  </>
+                )}
               </button>
             </div>
           </form>
@@ -285,8 +292,14 @@ export const AdminSystemUpdateModal = ({ isOpen, onClose }) => {
                 disabled={loading}
                 className="text-[11px] text-sky-400 hover:text-sky-300 flex items-center gap-1 font-semibold"
               >
-                <RefreshCw size={11} className={loading ? 'animate-spin' : ''} />
-                <span>Refresh List</span>
+                {loading ? (
+                  <DuroodLoader variant="inline" className="text-[11px] text-sky-400" />
+                ) : (
+                  <>
+                    <RefreshCw size={11} />
+                    <span>Refresh List</span>
+                  </>
+                )}
               </button>
             </div>
 

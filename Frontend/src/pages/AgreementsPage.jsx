@@ -20,6 +20,7 @@ import {
 import { agreementsAPI, propertiesAPI, tenantsAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin, isDataEntry, isVerifier } from '../utils/permissions.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function AgreementsPage({ currentUser, onSelectTenant }) {
   const userIsAdmin = isAdmin(currentUser);
@@ -284,7 +285,7 @@ export function AgreementsPage({ currentUser, onSelectTenant }) {
             className="p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
             title="Refresh list"
           >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={16} />}
           </button>
         </div>
       </div>
@@ -397,10 +398,7 @@ export function AgreementsPage({ currentUser, onSelectTenant }) {
       {/* Agreements Table */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl shadow-sm overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-slate-400">
-            <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-500" />
-            <p className="text-sm">Loading agreements...</p>
-          </div>
+          <DuroodLoader variant="section" className="p-12" />
         ) : agreements.length === 0 ? (
           <div className="p-12 text-center text-slate-400">
             <FileText size={36} className="mx-auto mb-2 text-slate-600" />
@@ -653,7 +651,7 @@ export function AgreementsPage({ currentUser, onSelectTenant }) {
                 {/* Step 2: Select Unit */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    2. Select Leasable Unit * {loadingUnits && '(Loading...)'}
+                    2. Select Leasable Unit * {loadingUnits && <DuroodLoader variant="inline" className="ml-1" />}
                   </label>
                   <select
                     required
@@ -838,8 +836,11 @@ export function AgreementsPage({ currentUser, onSelectTenant }) {
                   disabled={formSubmitting}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-2 rounded-lg text-sm transition disabled:opacity-50 flex items-center gap-2"
                 >
-                  {formSubmitting && <RefreshCw size={14} className="animate-spin" />}
-                  <span>{editingAgreement ? 'Update Agreement' : 'Activate Agreement'}</span>
+                  {formSubmitting ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <span>{editingAgreement ? 'Update Agreement' : 'Activate Agreement'}</span>
+                  )}
                 </button>
               </div>
             </form>

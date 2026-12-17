@@ -35,6 +35,7 @@ import { DatabaseBackupSection } from '../components/DatabaseBackupSection.jsx';
 import { AdminSystemUpdateModal } from '../components/updates/AdminSystemUpdateModal.jsx';
 import { resolveTransactionAccounts } from '../utils/formatters.js';
 import { isAdmin } from '../utils/permissions.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 // Format Pakistani Rupees with standard comma separation
 const formatPKR = (val) => {
@@ -344,10 +345,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
               className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3.5 py-1.5 rounded-lg font-semibold shadow-md transition disabled:opacity-50"
             >
               {downloadingPDF ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  Generating PDF...
-                </>
+                <DuroodLoader variant="inline" className="text-white" />
               ) : (
                 <>
                   <Download className="w-3.5 h-3.5" />
@@ -500,10 +498,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
         {activeTab === 'overview' && (
           <div className="space-y-6">
             {loadingGlance ? (
-              <div className="py-16 text-center text-slate-500 text-sm">
-                <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500" />
-                Aggregating monthly financial overview...
-              </div>
+              <DuroodLoader variant="section" className="py-16" />
             ) : glanceData ? (
               <>
                 {/* 3 Macro Cards */}
@@ -789,9 +784,8 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
                   <tbody className="divide-y divide-slate-800/60 font-sans">
                     {loadingLedger ? (
                       <tr>
-                        <td colSpan="9" className="py-12 text-center text-slate-500">
-                          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-500" />
-                          Loading master ledger...
+                        <td colSpan="9" className="py-12 text-center">
+                          <DuroodLoader variant="section" className="py-2" />
                         </td>
                       </tr>
                     ) : ledgerEntries.length === 0 ? (
@@ -923,10 +917,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
         {activeTab === 'rental' && (
           <div className="space-y-4">
             {loadingRental ? (
-              <div className="py-16 text-center text-slate-500 text-sm">
-                <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500" />
-                Aggregating 7 Plazas Tenancy Register...
-              </div>
+              <DuroodLoader variant="section" className="py-16" />
             ) : rentalData ? (
               <>
                 {/* Grand Total Bar */}
@@ -1285,10 +1276,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
         {activeTab === 'headwise' && (
           <div className="space-y-4">
             {loadingHeadWise ? (
-              <div className="py-16 text-center text-slate-500 text-sm">
-                <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500" />
-                Aggregating Head-Wise expenses...
-              </div>
+              <DuroodLoader variant="section" className="py-16" />
             ) : headWiseData ? (
               <>
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between text-xs">
@@ -1495,8 +1483,14 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
                 onClick={handleDownloadPDF}
                 className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold rounded-lg shadow-lg transition flex items-center gap-2 disabled:opacity-50"
               >
-                <Download className="w-4 h-4" />
-                {downloadingPDF ? 'Rendering PDF...' : 'Download Official PDF'}
+                {downloadingPDF ? (
+                  <DuroodLoader variant="inline" className="text-white" />
+                ) : (
+                  <>
+                    <Download className="w-4 h-4" />
+                    Download Official PDF
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -1720,7 +1714,11 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
                   disabled={savingEdit}
                   className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded transition disabled:opacity-50"
                 >
-                  {savingEdit ? 'Re-calculating Balances...' : 'Save & Rebalance Accounts'}
+                  {savingEdit ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    'Save & Rebalance Accounts'
+                  )}
                 </button>
               </div>
             </form>

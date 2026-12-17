@@ -11,6 +11,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { staffAPI } from '../services/api.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function StaffLeavesSubTab() {
   const [leaves, setLeaves] = useState([]);
@@ -148,9 +149,7 @@ export function StaffLeavesSubTab() {
       {/* Leave Records List */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="p-12 text-center text-slate-500 font-semibold animate-pulse">
-            Loading staff leave records...
-          </div>
+          <DuroodLoader variant="section" className="p-12" />
         ) : leaves.length === 0 ? (
           <div className="p-12 text-center">
             <Calendar className="mx-auto text-slate-600 mb-3" size={36} />
@@ -341,7 +340,7 @@ export function StaffLeavesSubTab() {
                   disabled={submitting}
                   className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition"
                 >
-                  {submitting ? 'Saving...' : 'Submit Leave'}
+                  {submitting ? <DuroodLoader variant="inline" /> : 'Submit Leave'}
                 </button>
               </div>
             </form>

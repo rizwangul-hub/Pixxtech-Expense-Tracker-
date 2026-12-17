@@ -30,8 +30,8 @@ import { LoginForm } from './components/LoginForm.jsx';
 import { CommunicationsProvider, canUseCommunications } from './communications/CommunicationsProvider.jsx';
 import { SystemUpdateProvider } from './context/SystemUpdateContext.jsx';
 import { SystemUpdateManager } from './components/updates/SystemUpdateManager.jsx';
-import loadingImg from './assets/image/loading.png';
-import loadingMobileImg from './assets/image/loadingmb.jpg';
+import { DuroodLoader } from './components/DuroodLoader.jsx';
+import { GlobalDuroodLoader } from './components/GlobalDuroodLoader.jsx';
 import { authAPI } from './services/api.js';
 import { hasPermission, isAdmin, isVerifier, isDataEntry, PERMISSIONS } from './utils/permissions.js';
 
@@ -151,7 +151,7 @@ function AppContent() {
           }
 
           // Silently verify with backend
-          const res = await authAPI.getMe();
+          const res = await authAPI.getMe({ silentLoading: true });
           if (res?.user) {
             setUser(res.user);
             localStorage.setItem('user', JSON.stringify(res.user));
@@ -236,35 +236,28 @@ function AppContent() {
   };
 
   if (loading) {
-    return (
-      <div className="fixed inset-0 z-50 w-screen h-screen bg-slate-950 overflow-hidden select-none flex items-center justify-center">
-        {/* Mobile / Responsive view loading artwork */}
-        <img
-          src={loadingMobileImg}
-          alt="Pakistan Expense Tracker Loading..."
-          className="w-full h-full object-cover object-center block md:hidden"
-        />
-        {/* Desktop view loading artwork */}
-        <img
-          src={loadingImg}
-          alt="Pakistan Expense Tracker Loading..."
-          className="w-full h-full object-cover object-center hidden md:block"
-        />
-      </div>
-    );
+    return <DuroodLoader variant="fullscreen" />;
   }
 
   // Unauthenticated user -> Login view
   if (!user) {
-    return <LoginForm onLoginSuccess={handleLoginSuccess} />;
+    return (
+      <>
+        <GlobalDuroodLoader />
+        <LoginForm onLoginSuccess={handleLoginSuccess} />
+      </>
+    );
   }
 
   // Attendance takers only ever see the mobile attendance screen
   if (user.role === 'ATTENDANCE_TAKER') {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
-        <AttendanceTakerApp user={user} onLogout={handleLogout} />
-      </Suspense>
+      <>
+        <GlobalDuroodLoader />
+        <Suspense fallback={<DuroodLoader variant="fullscreen" />}>
+          <AttendanceTakerApp user={user} onLogout={handleLogout} />
+        </Suspense>
+      </>
     );
   }
 
@@ -318,6 +311,7 @@ function AppContent() {
       user={user}
       onOpenMessages={() => handleNavChange('communications')}
     >
+    <GlobalDuroodLoader />
     <MainLayout
       user={user}
       sidebarHidden={sidebarHidden}
@@ -340,8 +334,8 @@ function AppContent() {
     >
       <Suspense
         fallback={
-          <div className="min-h-[65vh] flex items-center justify-center" role="status">
-            <span className="text-sm text-slate-400">Loading page...</span>
+          <div className="min-h-[65vh] flex items-center justify-center">
+            <DuroodLoader variant="section" />
           </div>
         }
       >

@@ -18,6 +18,7 @@ import {
 import { rentDueAPI, propertiesAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin, isDataEntry } from '../utils/permissions.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function RentDuePage({ currentUser, onSelectTenant }) {
   const canManageRentDue = isAdmin(currentUser) || isDataEntry(currentUser);
@@ -147,7 +148,7 @@ export function RentDuePage({ currentUser, onSelectTenant }) {
             className="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition shadow-2xs"
             title="Refresh list"
           >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={16} />}
           </button>
         </div>
       </div>
@@ -296,10 +297,7 @@ export function RentDuePage({ currentUser, onSelectTenant }) {
       {/* Rent Due Table */}
       <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-slate-600">
-            <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-blue-600" />
-            <p className="text-sm font-semibold">Loading rent due records...</p>
-          </div>
+          <DuroodLoader variant="section" className="p-12" />
         ) : rentDueRecords.length === 0 ? (
           <div className="p-12 text-center text-slate-600">
             <Receipt size={36} className="mx-auto mb-2 text-slate-400" />
@@ -503,8 +501,11 @@ export function RentDuePage({ currentUser, onSelectTenant }) {
                   disabled={generating}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-2 rounded-lg text-sm transition disabled:opacity-50 flex items-center gap-2"
                 >
-                  {generating && <RefreshCw size={14} className="animate-spin" />}
-                  <span>Run Generation</span>
+                  {generating ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <span>Run Generation</span>
+                  )}
                 </button>
               </div>
             </form>

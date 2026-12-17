@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { accountsAPI, otherIncomeAPI, propertiesAPI, vouchersAPI, ledgersAPI } from '../services/api.js';
 import { formatPKR, resolveTransactionAccounts } from '../utils/formatters.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const initialProperty = {
   propertyName: '',
@@ -499,8 +500,14 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
             disabled={loading}
             className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs shadow-sm transition"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin text-teal-600' : 'text-slate-600'} />
-            Refresh Directory
+            {loading ? (
+              <DuroodLoader variant="inline" />
+            ) : (
+              <>
+                <RefreshCw size={14} className="text-slate-600" />
+                Refresh Directory
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -807,8 +814,14 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
                   disabled={saving === 'expense'}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-rose-700 hover:bg-rose-800 px-4 py-2.5 text-xs font-bold text-white transition disabled:opacity-50"
                 >
-                  <Plus size={16} />
-                  {saving === 'expense' ? 'Saving Head...' : 'Add Expense Head'}
+                  {saving === 'expense' ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Add Expense Head
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -1243,8 +1256,14 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
                   disabled={saving === 'account'}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 hover:bg-blue-800 px-4 py-2.5 text-xs font-bold text-white transition disabled:opacity-50"
                 >
-                  <Plus size={16} />
-                  {saving === 'account' ? 'Creating Account...' : 'Register Account'}
+                  {saving === 'account' ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Register Account
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -1370,8 +1389,14 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
                   disabled={saving === 'property'}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 text-xs font-bold text-white transition disabled:opacity-50"
                 >
-                  <Plus size={16} />
-                  {saving === 'property' ? 'Registering Property...' : 'Add Property'}
+                  {saving === 'property' ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Add Property
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -1462,8 +1487,14 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
                   disabled={saving === 'income'}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 hover:bg-teal-800 px-4 py-2.5 text-xs font-bold text-white transition disabled:opacity-50"
                 >
-                  <Plus size={16} />
-                  {saving === 'income' ? 'Creating Head...' : 'Add Other-Income Head'}
+                  {saving === 'income' ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Add Other-Income Head
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -1615,7 +1646,7 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
             {/* Itemized Transactions Table */}
             <div className="flex-1 overflow-y-auto border border-slate-200 rounded-xl bg-white">
               {loadingHeadDetails ? (
-                <div className="p-8 text-center text-xs font-bold text-slate-500">Loading itemized transactions...</div>
+                <DuroodLoader variant="section" className="p-8" />
               ) : headTransactions.length === 0 ? (
                 <div className="p-8 text-center text-xs font-bold text-slate-500">No expense transactions recorded under this head yet.</div>
               ) : (
@@ -1689,11 +1720,13 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
                 title="Download Official A4 PDF Statement for this Expense Head"
               >
                 {downloadingPdfHead ? (
-                  <RefreshCw size={14} className="animate-spin text-white" />
+                  <DuroodLoader variant="inline" className="text-white" />
                 ) : (
-                  <Download size={14} className="text-white" />
+                  <>
+                    <Download size={14} className="text-white" />
+                    <span>Download Head Ledger PDF</span>
+                  </>
                 )}
-                <span>{downloadingPdfHead ? 'Exporting PDF...' : 'Download Head Ledger PDF'}</span>
               </button>
 
               <button
@@ -1984,10 +2017,7 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
             {/* Itemized Transactions Table */}
             <div className="flex-1 overflow-y-auto border border-slate-200 rounded-xl bg-white">
               {loadingIncomeHeadLedger ? (
-                <div className="p-8 text-center text-xs font-bold text-slate-500 flex items-center justify-center gap-2">
-                  <RefreshCw size={16} className="animate-spin text-teal-600" />
-                  Loading income head ledger...
-                </div>
+                <DuroodLoader variant="section" className="p-8" />
               ) : !incomeHeadLedgerData?.entries || incomeHeadLedgerData.entries.length === 0 ? (
                 <div className="p-8 text-center text-xs font-bold text-slate-500">
                   No income entries recorded under this head yet.
@@ -2085,11 +2115,13 @@ export function ChartOfAccountsPage({ currentUser, onNavigateToLedgers }) {
                   title="Download Official A4 PDF Statement for this Income Head"
                 >
                   {downloadingPdfHead ? (
-                    <RefreshCw size={14} className="animate-spin text-white" />
+                    <DuroodLoader variant="inline" className="text-white" />
                   ) : (
-                    <Download size={14} className="text-white" />
+                    <>
+                      <Download size={14} className="text-white" />
+                      <span>Download Income Ledger PDF</span>
+                    </>
                   )}
-                  <span>{downloadingPdfHead ? 'Exporting PDF...' : 'Download Income Ledger PDF'}</span>
                 </button>
               </div>
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, RefreshCw, ShieldAlert, Clock, Sparkles } from 'lucide-react';
 import { useSystemUpdate } from '../../context/SystemUpdateContext.jsx';
+import { DuroodLoader } from '../DuroodLoader.jsx';
 
 export const CriticalUpdateModal = () => {
   const { updateAvailable, updateInfo, requestSystemUpdate, isRefreshing } = useSystemUpdate();
@@ -80,7 +81,7 @@ export const CriticalUpdateModal = () => {
           {/* Optional Countdown Deadline */}
           {timeLeft && (
             <div className="mt-4 px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2 text-amber-300 text-xs font-bold font-mono">
-              <Clock size={15} className="animate-spin" />
+              <Clock size={15} />
               <span>Mandatory update deadline remaining: {timeLeft}</span>
             </div>
           )}
@@ -108,8 +109,14 @@ export const CriticalUpdateModal = () => {
               onClick={() => requestSystemUpdate(false)}
               className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-600 hover:to-rose-700 text-white font-extrabold text-sm sm:text-base shadow-xl transition transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw size={18} className={isRefreshing ? 'animate-spin' : ''} />
-              <span>{isRefreshing ? 'Applying Update...' : 'Update System Now'}</span>
+              {isRefreshing ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <RefreshCw size={18} />
+                  <span>Update System Now</span>
+                </>
+              )}
             </button>
           </div>
 

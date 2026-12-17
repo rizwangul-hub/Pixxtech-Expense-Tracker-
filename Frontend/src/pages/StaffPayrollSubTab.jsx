@@ -24,6 +24,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { payrollAPI, accountsAPI, uploadAPI } from '../services/api.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const formatPKR = (val) => {
   return new Intl.NumberFormat('en-PK', {
@@ -537,7 +538,13 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
               className="bg-blue-950/80 hover:bg-blue-900 text-blue-300 border border-blue-800/60 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm disabled:opacity-50"
               title="Download Official Monthly Salary Sheet & Finance Payout PDF"
             >
-              <FileSpreadsheet size={14} /> {downloadingMonthlyPDF ? 'Generating PDF...' : 'Download PDF Sheet'}
+              {downloadingMonthlyPDF ? (
+                <DuroodLoader variant="inline" />
+              ) : (
+                <>
+                  <FileSpreadsheet size={14} /> Download PDF Sheet
+                </>
+              )}
             </button>
 
             <button
@@ -589,7 +596,13 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
               disabled={saving}
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm disabled:opacity-50"
             >
-              <Save size={14} /> {saving ? 'Saving...' : 'Finalize & Save Payroll'}
+              {saving ? (
+                <DuroodLoader variant="inline" className="text-white" />
+              ) : (
+                <>
+                  <Save size={14} /> Finalize & Save Payroll
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -753,8 +766,8 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
             <tbody className="divide-y divide-slate-800/60 font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan="15" className="py-8 text-center text-slate-500 font-semibold">
-                    Calculating monthly payroll sheet...
+                  <td colSpan="15" className="py-8 text-center">
+                    <DuroodLoader variant="section" className="py-2" />
                   </td>
                 </tr>
               ) : payrollRows.length === 0 ? (
@@ -1338,9 +1351,8 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
 
               {/* Upload progress indicator */}
               {uploadingEvidence && (
-                <div className="flex items-center gap-2 text-blue-300 text-[11px] font-semibold">
-                  <RefreshCw size={12} className="animate-spin" />
-                  Uploading evidence to secure cloud storage...
+                <div>
+                  <DuroodLoader variant="inline" />
                 </div>
               )}
             </div>
@@ -1394,12 +1406,14 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                   disabled={processingPay || !selectedAccountId}
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg disabled:opacity-50"
                 >
-                  <CheckCircle size={15} />
-                  {uploadingEvidence
-                    ? 'Uploading Evidence...'
-                    : processingPay
-                    ? 'Processing Payout...'
-                    : 'Disburse & Record Payout'}
+                  {uploadingEvidence || processingPay ? (
+                    <DuroodLoader variant="inline" className="text-white" />
+                  ) : (
+                    <>
+                      <CheckCircle size={15} />
+                      Disburse & Record Payout
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -1469,7 +1483,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                 disabled={processingReverse}
                 className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs disabled:opacity-50"
               >
-                {processingReverse ? 'Reversing & Returning...' : 'Reverse & Return to Khurshid Queue'}
+                {processingReverse ? <DuroodLoader variant="inline" className="text-white" /> : 'Reverse & Return to Khurshid Queue'}
               </button>
             </div>
           </div>
@@ -1511,10 +1525,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
             {/* Modal Content */}
             <div className="p-5 overflow-y-auto space-y-5 flex-1">
               {ledgerLoading ? (
-                <div className="py-12 text-center text-slate-400 font-semibold flex flex-col items-center justify-center gap-2">
-                  <RefreshCw className="animate-spin text-purple-400" size={24} />
-                  Loading employee account statement...
-                </div>
+                <DuroodLoader variant="section" className="py-12" />
               ) : selectedLedgerData ? (
                 <>
                   {/* Summary Metric Cards */}

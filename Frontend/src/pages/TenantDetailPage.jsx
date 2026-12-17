@@ -21,6 +21,7 @@ import {
 import { tenantsAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin } from '../utils/permissions.js';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function TenantDetailPage({ tenantId, currentUser, onBack, onSelectAgreement }) {
   const [tenantData, setTenantData] = useState(null);
@@ -52,12 +53,7 @@ export function TenantDetailPage({ tenantId, currentUser, onBack, onSelectAgreem
   }, [tenantId]);
 
   if (loading) {
-    return (
-      <div className="p-12 text-center text-slate-400">
-        <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-500" />
-        <p className="text-sm">Loading tenant 360 profile...</p>
-      </div>
-    );
+    return <DuroodLoader variant="section" className="p-12" />;
   }
 
   if (error || !tenantData) {

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Camera, Check, CheckCheck, ChevronUp, ImagePlus, LoaderCircle, Mic,
+  Camera, Check, CheckCheck, ChevronUp, ImagePlus, Mic,
   MessagesSquare, Phone, PhoneCall, Send, Square, Video, X,
 } from 'lucide-react';
 import { communicationsAPI } from '../services/api.js';
 import { useCommunications } from '../communications/CommunicationsProvider.jsx';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
+import { DUROOD_SHARIF_TEXT } from '../utils/loadingTracker.js';
 
 const PAGE_SIZE = 50;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
@@ -54,7 +56,7 @@ function AttachmentView({ attachment, type }) {
   }, [attachment.id]);
 
   if (error) return <p role="status" className="mt-2 text-sm text-rose-600">{error}</p>;
-  if (!url) return <span className="mt-2 inline-flex items-center gap-2 text-sm text-slate-500"><LoaderCircle size={15} className="animate-spin" />Loading secure attachment…</span>;
+  if (!url) return <span className="mt-2 inline-flex"><DuroodLoader variant="inline" /></span>;
   if (type === 'IMAGE') {
     return (
       <a href={url} target="_blank" rel="noreferrer" aria-label={`Open image ${attachment.originalName}`}>
@@ -508,7 +510,7 @@ export function MessagesCallsPage() {
               {(bootstrap?.peer?.name || '?').slice(0, 1).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold text-slate-900">{bootstrap?.peer?.name || 'Loading contact…'}</span>
+              <span className="block truncate text-sm font-bold text-slate-900">{bootstrap?.peer?.name || DUROOD_SHARIF_TEXT}</span>
               <span className="block truncate text-xs text-slate-500">
                 {bootstrap?.peer?.role?.replaceAll('_', ' ') || 'Conversation'}{messages.length ? ` · ${messages[messages.length - 1].text || (messages[messages.length - 1].type === 'IMAGE' ? 'Image' : 'Voice message')}` : ' · No messages yet'}
               </span>
@@ -543,9 +545,9 @@ export function MessagesCallsPage() {
             const list = event.currentTarget;
             wasAtBottomRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < 100;
           }} className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 py-4 sm:px-5">
-            {hasMore && <div className="text-center"><button type="button" onClick={loadEarlier} disabled={loadingEarlier} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-white disabled:opacity-50">{loadingEarlier ? <LoaderCircle size={14} className="animate-spin" /> : <ChevronUp size={14} />}Load earlier messages</button></div>}
-            {!bootstrap && <div className="mx-auto max-w-md py-10 text-center"><p className="text-sm font-semibold text-slate-700">{bootstrapError || 'Connecting to secure conversation…'}</p>{bootstrapError && <button type="button" onClick={retryBootstrap} className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">Retry connection</button>}</div>}
-            {loading && bootstrap && <p className="py-8 text-center text-sm text-slate-500">Loading conversation…</p>}
+            {hasMore && <div className="text-center"><button type="button" onClick={loadEarlier} disabled={loadingEarlier} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-white disabled:opacity-50">{loadingEarlier ? <DuroodLoader variant="inline" /> : <><ChevronUp size={14} />Load earlier messages</>}</button></div>}
+            {!bootstrap && <div className="mx-auto max-w-md py-10 text-center">{bootstrapError ? <p className="text-sm font-semibold text-slate-700">{bootstrapError}</p> : <DuroodLoader variant="section" />}{bootstrapError && <button type="button" onClick={retryBootstrap} className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">Retry connection</button>}</div>}
+            {loading && bootstrap && <DuroodLoader variant="section" className="py-8" />}
             {!loading && messages.length === 0 && <div className="grid h-full place-items-center text-center"><div><MessagesSquare size={32} className="mx-auto text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-600">No messages yet</p><p className="mt-1 text-xs text-slate-500">Send a message to start the conversation.</p></div></div>}
             {messages.map((message) => (
               <MessageBubble key={message.id || message.clientMessageId} message={message} own={String(message.sender?.id) === selfId} />
@@ -593,7 +595,7 @@ export function MessagesCallsPage() {
               className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
               aria-label="Message"
             />
-            <button type="submit" disabled={busy || !text.trim() || recording || Boolean(voicePreview) || Boolean(imagePreview)} className="rounded-xl bg-indigo-600 p-3 text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message">{busy ? <LoaderCircle size={19} className="animate-spin" /> : <Send size={19} />}</button>
+            <button type="submit" disabled={busy || !text.trim() || recording || Boolean(voicePreview) || Boolean(imagePreview)} className="rounded-xl bg-indigo-600 p-3 text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message">{busy ? <DuroodLoader variant="inline" className="text-white" /> : <Send size={19} />}</button>
           </form>
           <p className="bg-white pb-2 text-center text-[10px] text-slate-400">Shift + Enter for a new line · Attachments are securely shared</p>
         </div>

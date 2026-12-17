@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff, Download, X } from 'lucide-react';
 import { authAPI } from '../services/api.js';
+import { DuroodLoader } from './DuroodLoader.jsx';
 import logo from '../assets/image/logo.png';
 
 export const LoginForm = ({ onLoginSuccess }) => {
@@ -214,8 +215,14 @@ export const LoginForm = ({ onLoginSuccess }) => {
             disabled={loading}
             className="w-full py-3.5 mt-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl shadow-md transition flex items-center justify-center gap-2 text-base text-white-keep disabled:opacity-50"
           >
-            {loading ? 'Authenticating...' : 'Sign In to Dashboard'}
-            <ArrowRight className="w-5 h-5 text-white-keep" />
+            {loading ? (
+              <DuroodLoader variant="inline" className="text-white-keep" />
+            ) : (
+              <>
+                <span>Sign In to Dashboard</span>
+                <ArrowRight className="w-5 h-5 text-white-keep" />
+              </>
+            )}
           </button>
         </form>
 

@@ -25,6 +25,7 @@ import { rentReceivedAPI, accountsAPI, propertiesAPI, tenantsAPI } from '../serv
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin, isVerifier, isDataEntry, isOperationalEntryBlocked } from '../utils/permissions.js';
 import SingleVoucherPrintModal from '../components/SingleVoucherPrintModal.jsx';
+import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function RentReceivedPage({
   currentUser,
@@ -554,11 +555,8 @@ export function RentReceivedPage({
             <tbody className="divide-y divide-slate-800/60">
               {loading ? (
                 <tr>
-                  <td colSpan="11" className="py-8 text-center text-slate-500">
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                      Loading rental receipts...
-                    </div>
+                  <td colSpan="11" className="py-8 text-center">
+                    <DuroodLoader variant="section" className="py-2" />
                   </td>
                 </tr>
               ) : receipts.length === 0 ? (
@@ -787,9 +785,8 @@ export function RentReceivedPage({
 
               {/* Dynamic Lease & Due Snapshot Card */}
               {loadingLease ? (
-                <div className="p-3 bg-slate-950 rounded-lg text-slate-400 text-center flex items-center justify-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  Loading tenant lease and rent due status...
+                <div className="p-3 bg-slate-950 rounded-lg text-center">
+                  <DuroodLoader variant="section" className="py-1" />
                 </div>
               ) : selectedTenantLease && selectedTenantLease.hasActiveAgreement ? (
                 <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
@@ -1023,8 +1020,7 @@ export function RentReceivedPage({
                   disabled={submitting}
                   className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  {submitting && <span className="h-2 w-2 rounded-full bg-white animate-pulse" />}
-                  Save Rent Payment
+                  {submitting ? <DuroodLoader variant="inline" className="text-white" /> : 'Save Rent Payment'}
                 </button>
               </div>
             </form>
