@@ -553,7 +553,7 @@ export function RentReceivedPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {loading ? (
+              {loading && receipts.length === 0 ? (
                 <tr>
                   <td colSpan="11" className="py-8 text-center">
                     <DuroodLoader variant="section" className="py-2" />

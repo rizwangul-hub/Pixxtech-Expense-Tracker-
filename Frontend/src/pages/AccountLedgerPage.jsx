@@ -442,7 +442,7 @@ export function AccountLedgerPage({
                 </tr>
               )}
 
-              {loading ? (
+              {loading && filteredEntries.length === 0 ? (
                 <tr>
                   <td colSpan="9" className="py-8 text-center">
                     <DuroodLoader variant="section" className="py-2" />

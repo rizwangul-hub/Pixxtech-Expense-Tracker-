@@ -446,13 +446,50 @@ a.bg-emerald-600 {
   }
 }
 
-/* Durood Sharif Loading Typography & Subtle Animations */
+/* Durood Sharif Loading Typography & Blurred Blocking Overlay (Rota-style, text only, no white box) */
 .durood-text {
   font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Tahoma", "Arial Unicode MS", serif !important;
   direction: rtl;
   unicode-bidi: isolate;
   letter-spacing: 0;
   word-spacing: 0.08em;
+}
+
+.durood-global-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+  background-color: rgba(8, 12, 22, 0.56) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+.durood-global-overlay.is-visible {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+.durood-global-text {
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  font-size: clamp(1.75rem, 4.5vw, 2.75rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.85 !important;
+  text-align: center !important;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.72), 0 0 28px rgba(15, 23, 42, 0.55) !important;
+  user-select: none !important;
 }
 
 .durood-fade-in {
@@ -480,14 +517,16 @@ a.bg-emerald-600 {
     transform: scale(1);
   }
   50% {
-    opacity: 0.8;
+    opacity: 0.85;
     transform: scale(1.015);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .durood-fade-in,
-  .durood-pulse {
+  .durood-pulse,
+  .durood-global-overlay {
     animation: none !important;
+    transition: none !important;
   }
 }

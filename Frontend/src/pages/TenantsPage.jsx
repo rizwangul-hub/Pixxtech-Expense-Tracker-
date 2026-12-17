@@ -285,7 +285,7 @@ export function TenantsPage({ currentUser, onSelectTenant, onNavigateToAgreement
 
       {/* Tenants Table */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl shadow-sm overflow-hidden">
-        {loading ? (
+        {loading && tenants.length === 0 ? (
           <DuroodLoader variant="section" className="p-12" />
         ) : tenants.length === 0 ? (
           <div className="p-12 text-center text-slate-400">

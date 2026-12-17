@@ -1165,7 +1165,7 @@ export function UserManager({ currentUser }) {
 
           {/* Activity Stream Table / List */}
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-2.5 bg-slate-950">
-              {activityLoading ? (
+              {activityLoading && (!Array.isArray(activityLogs) || activityLogs.length === 0) ? (
                 <DuroodLoader variant="section" className="py-16" />
               ) : !Array.isArray(activityLogs) || activityLogs.length === 0 ? (
                 <div className="py-16 text-center text-slate-400 border border-dashed border-slate-800 rounded-xl">

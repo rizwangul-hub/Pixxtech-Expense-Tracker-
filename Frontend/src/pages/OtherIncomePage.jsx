@@ -518,7 +518,7 @@ export function OtherIncomePage({ currentUser, onNavigateToAccounts, onNavigateT
           </span>
         </div>
 
-        {loading ? (
+        {loading && records.length === 0 ? (
           <DuroodLoader variant="section" className="py-16" />
         ) : records.length === 0 ? (
           <div className="py-16 text-center text-slate-500 text-sm">

@@ -235,7 +235,7 @@ export function MonthlyReportsHistoryPage({ currentUser, onNavigateToReportDetai
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
-              {loading ? (
+              {loading && reports.length === 0 ? (
                 <tr>
                   <td colSpan="10" className="py-12 text-center font-sans">
                     <DuroodLoader variant="section" className="py-2" />

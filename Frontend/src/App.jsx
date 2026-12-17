@@ -32,6 +32,8 @@ import { SystemUpdateProvider } from './context/SystemUpdateContext.jsx';
 import { SystemUpdateManager } from './components/updates/SystemUpdateManager.jsx';
 import { DuroodLoader } from './components/DuroodLoader.jsx';
 import { GlobalDuroodLoader } from './components/GlobalDuroodLoader.jsx';
+import loadingImg from './assets/image/loading.png';
+import loadingMobileImg from './assets/image/loadingmb.jpg';
 import { authAPI } from './services/api.js';
 import { hasPermission, isAdmin, isVerifier, isDataEntry, PERMISSIONS } from './utils/permissions.js';
 
@@ -133,6 +135,9 @@ function AppContent() {
 
   // Initialize auth state from localStorage
   useEffect(() => {
+    let isMounted = true;
+    const minSplash = new Promise((resolve) => setTimeout(resolve, 650));
+
     const initAuth = async () => {
       const token = localStorage.getItem('token');
       const cachedUser = localStorage.getItem('user');
@@ -140,19 +145,21 @@ function AppContent() {
       if (token && cachedUser) {
         try {
           const parsedUser = JSON.parse(cachedUser);
-          setUser(parsedUser);
-          const initialSection = getAccessibleSection(
-            sectionFromPath(window.location.pathname),
-            parsedUser
-          );
-          setCurrentSection(initialSection);
-          if (initialSection === 'dashboard' && window.location.pathname !== '/') {
-            window.history.replaceState({}, '', '/');
+          if (isMounted) {
+            setUser(parsedUser);
+            const initialSection = getAccessibleSection(
+              sectionFromPath(window.location.pathname),
+              parsedUser
+            );
+            setCurrentSection(initialSection);
+            if (initialSection === 'dashboard' && window.location.pathname !== '/') {
+              window.history.replaceState({}, '', '/');
+            }
           }
 
           // Silently verify with backend
           const res = await authAPI.getMe({ silentLoading: true });
-          if (res?.user) {
+          if (res?.user && isMounted) {
             setUser(res.user);
             localStorage.setItem('user', JSON.stringify(res.user));
             const verifiedSection = getAccessibleSection(
@@ -167,10 +174,12 @@ function AppContent() {
         } catch (err) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
-          setUser(null);
+          if (isMounted) setUser(null);
         }
       }
-      setLoading(false);
+
+      await minSplash;
+      if (isMounted) setLoading(false);
     };
 
     initAuth();
@@ -195,6 +204,7 @@ function AppContent() {
     };
     window.addEventListener('popstate', handlePopState);
     return () => {
+      isMounted = false;
       window.removeEventListener('auth:logout', handleAuthLogout);
       window.removeEventListener('popstate', handlePopState);
     };
@@ -236,7 +246,22 @@ function AppContent() {
   };
 
   if (loading) {
-    return <DuroodLoader variant="fullscreen" />;
+    return (
+      <div className="fixed inset-0 z-50 w-screen h-screen bg-slate-950 overflow-hidden select-none flex items-center justify-center">
+        {/* Mobile / Responsive view loading artwork */}
+        <img
+          src={loadingMobileImg}
+          alt="Pakistan Expense Tracker Loading..."
+          className="w-full h-full object-cover object-center block md:hidden"
+        />
+        {/* Desktop view loading artwork */}
+        <img
+          src={loadingImg}
+          alt="Pakistan Expense Tracker Loading..."
+          className="w-full h-full object-cover object-center hidden md:block"
+        />
+      </div>
+    );
   }
 
   // Unauthenticated user -> Login view
@@ -254,7 +279,7 @@ function AppContent() {
     return (
       <>
         <GlobalDuroodLoader />
-        <Suspense fallback={<DuroodLoader variant="fullscreen" />}>
+        <Suspense fallback={<DuroodLoader variant="overlay" />}>
           <AttendanceTakerApp user={user} onLogout={handleLogout} />
         </Suspense>
       </>
@@ -332,13 +357,7 @@ function AppContent() {
         window.history.pushState({}, '', '/operational');
       }}
     >
-      <Suspense
-        fallback={
-          <div className="min-h-[65vh] flex items-center justify-center">
-            <DuroodLoader variant="section" />
-          </div>
-        }
-      >
+      <Suspense fallback={<DuroodLoader variant="overlay" />}>
       {currentSection === 'ai-finance-assistant' && hasPermission(user, PERMISSIONS.VIEW_FINANCIALS) ? (
         <AiFinanceAssistantPage key={user?._id || user?.id || 'ai-assistant'} currentUser={user} messages={assistantMessages || []} setMessages={setAssistantMessages} />
       ) : currentSection === 'communications' && canUseCommunications(user) ? (

@@ -397,7 +397,7 @@ export function AgreementsPage({ currentUser, onSelectTenant }) {
 
       {/* Agreements Table */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl shadow-sm overflow-hidden">
-        {loading ? (
+        {loading && agreements.length === 0 ? (
           <DuroodLoader variant="section" className="p-12" />
         ) : agreements.length === 0 ? (
           <div className="p-12 text-center text-slate-400">

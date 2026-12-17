@@ -320,7 +320,7 @@ export function TransfersPage({ currentUser, onSelectAccount }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {loading ? (
+              {loading && transfers.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="py-8 text-center">
                     <DuroodLoader variant="section" className="py-2" />

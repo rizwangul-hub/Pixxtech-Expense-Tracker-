@@ -434,7 +434,7 @@ export function AccountsPage({ currentUser, onSelectAccount, onNavigateToTransfe
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {loading ? (
+              {loading && accounts.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-8 text-center">
                     <DuroodLoader variant="section" className="py-2" />

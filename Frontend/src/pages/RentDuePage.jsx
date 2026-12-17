@@ -296,7 +296,7 @@ export function RentDuePage({ currentUser, onSelectTenant }) {
 
       {/* Rent Due Table */}
       <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden">
-        {loading ? (
+        {loading && rentDueRecords.length === 0 ? (
           <DuroodLoader variant="section" className="p-12" />
         ) : rentDueRecords.length === 0 ? (
           <div className="p-12 text-center text-slate-600">

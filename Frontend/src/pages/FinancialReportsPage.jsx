@@ -632,7 +632,7 @@ export function FinancialReportsPage({ currentUser }) {
                     </tr>
                   )}
 
-                  {ledgerLoading ? (
+                  {ledgerLoading && !ledgerData?.entries?.length ? (
                     <tr>
                       <td colSpan="9" className="py-12 text-center font-sans">
                         <DuroodLoader variant="section" className="py-2" />
@@ -799,7 +799,7 @@ export function FinancialReportsPage({ currentUser }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {expenseLoading ? (
+                {expenseLoading && !expenseSummary?.heads?.length ? (
                   <tr>
                     <td colSpan="5" className="py-12 text-center">
                       <DuroodLoader variant="section" className="py-2" />
@@ -940,7 +940,7 @@ export function FinancialReportsPage({ currentUser }) {
 
           {/* Property Cards */}
           <div className="space-y-3">
-            {propExpenseLoading ? (
+            {propExpenseLoading && !propExpenseData?.properties?.length ? (
               <DuroodLoader variant="section" className="py-12" />
             ) : !propExpenseData?.properties?.length ? (
               <div className="py-12 text-center text-slate-500">No property expenses found.</div>
@@ -1164,7 +1164,7 @@ export function FinancialReportsPage({ currentUser }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
-                  {txReportLoading ? (
+                  {txReportLoading && !txReportData?.transactions?.length ? (
                     <tr>
                       <td colSpan="10" className="py-12 text-center font-sans">
                         <DuroodLoader variant="section" className="py-2" />
@@ -1323,7 +1323,7 @@ export function FinancialReportsPage({ currentUser }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
-                {reconcileLoading ? (
+                {reconcileLoading && !reconcileData?.accounts?.length ? (
                   <tr>
                     <td colSpan="9" className="py-12 text-center font-sans">
                       <DuroodLoader variant="section" className="py-2" />

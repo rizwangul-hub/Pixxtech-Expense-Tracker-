@@ -354,7 +354,7 @@ export function StaffReportsSubTab() {
           </div>
 
           {/* Department / Workplace Groups */}
-          {bossLoading ? (
+          {bossLoading && filteredDepartments.length === 0 ? (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
               <DuroodLoader variant="section" />
             </div>
@@ -467,7 +467,7 @@ export function StaffReportsSubTab() {
             <span className="text-[11px] text-slate-500 font-mono">Immutable audit history</span>
           </div>
 
-          {loading ? (
+          {loading && auditLogs.length === 0 ? (
             <DuroodLoader variant="section" className="p-12" />
           ) : auditLogs.length === 0 ? (
             <div className="p-12 text-center text-slate-500 font-semibold">

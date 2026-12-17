@@ -538,11 +538,11 @@ export function MonthlyReportPage({ currentUser }) {
         </div>
       )}
 
-      {/* ── Loading State ── */}
-      {loading && <DuroodLoader variant="section" className="py-20" />}
+      {/* ── Initial Loading State (only when no report data is displayed yet) ── */}
+      {loading && !data && <DuroodLoader variant="section" className="py-20" />}
 
-      {/* ── Main Content ── */}
-      {!loading && !error && data && (
+      {/* ── Main Content (stays visible behind blocking overlay during reloads) ── */}
+      {!error && data && (
         <>
           {/* ══ Section A: Grand KPI Bar ══════════════════════════════════════ */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

@@ -636,7 +636,7 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
               </button>
             </div>
 
-            {loading ? (
+            {loading && entries.length === 0 ? (
               <DuroodLoader variant="section" className="py-12" />
             ) : entries.length === 0 ? (
               <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-xl">

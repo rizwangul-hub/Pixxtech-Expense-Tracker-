@@ -764,7 +764,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-medium">
-              {loading ? (
+              {loading && payrollRows.length === 0 ? (
                 <tr>
                   <td colSpan="15" className="py-8 text-center">
                     <DuroodLoader variant="section" className="py-2" />

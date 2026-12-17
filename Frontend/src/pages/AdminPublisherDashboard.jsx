@@ -497,7 +497,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
         {/* ============================================================ */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            {loadingGlance ? (
+            {loadingGlance && !glanceData ? (
               <DuroodLoader variant="section" className="py-16" />
             ) : glanceData ? (
               <>
@@ -782,7 +782,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 font-sans">
-                    {loadingLedger ? (
+                    {loadingLedger && ledgerEntries.length === 0 ? (
                       <tr>
                         <td colSpan="9" className="py-12 text-center">
                           <DuroodLoader variant="section" className="py-2" />
@@ -916,7 +916,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
         {/* ============================================================ */}
         {activeTab === 'rental' && (
           <div className="space-y-4">
-            {loadingRental ? (
+            {loadingRental && !rentalData ? (
               <DuroodLoader variant="section" className="py-16" />
             ) : rentalData ? (
               <>
@@ -1275,7 +1275,7 @@ export const AdminPublisherDashboard = ({ user, onLogout, onSwitchToDataEntry })
         {/* ============================================================ */}
         {activeTab === 'headwise' && (
           <div className="space-y-4">
-            {loadingHeadWise ? (
+            {loadingHeadWise && !headWiseData ? (
               <DuroodLoader variant="section" className="py-16" />
             ) : headWiseData ? (
               <>

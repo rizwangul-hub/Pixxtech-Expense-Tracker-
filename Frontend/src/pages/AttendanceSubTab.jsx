@@ -699,7 +699,7 @@ export const AttendanceSubTab = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {loading ? (
+              {loading && filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-8 text-center">
                     <DuroodLoader variant="section" className="py-2" />
@@ -847,7 +847,7 @@ export const AttendanceSubTab = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-medium">
-              {summaryLoading ? (
+              {summaryLoading && monthlySummary.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="py-8 text-center">
                     <DuroodLoader variant="section" className="py-2" />

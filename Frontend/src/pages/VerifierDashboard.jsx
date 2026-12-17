@@ -1388,7 +1388,7 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
           </div>
         </div>
 
-        {loading ? (
+        {loading && filteredEntries.length === 0 ? (
           <DuroodLoader variant="section" className="py-16" />
         ) : filteredEntries.length === 0 ? (
           <div className="py-16 text-center text-slate-500 text-xs">
