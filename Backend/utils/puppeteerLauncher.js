@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { applyCpanelStdinGuard } from './cpanelRuntimeFix.js';
 
@@ -9,6 +10,12 @@ const __dirname = path.dirname(__filename);
 const BACKEND_ROOT = path.resolve(__dirname, '..');
 
 let chromiumExtractionPromise = null;
+let al2023ExtractionPromise = null;
+
+// Serialize Puppeteer browser lifecycles on memory/NPROC-constrained shared hosts (cPanel/CloudLinux)
+// so concurrent PDF requests never spawn overlapping Chromium instances and trigger LVE 503 kills.
+let browserLockQueue = Promise.resolve();
+const BROWSER_LOCK_TIMEOUT_MS = 120000;
 
 /**
  * Locate an already-installed system browser executable across Windows, Linux, and macOS.
@@ -32,6 +39,7 @@ export const getLocalBrowserExecutablePath = () => {
     '/usr/bin/chromium-browser',
     '/usr/lib/chromium/chromium',
     '/snap/bin/chromium',
+    '/opt/google/chrome/chrome',
     // macOS
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
@@ -123,6 +131,55 @@ const cleanCorruptExtractArtifacts = (extractDir, forceClean = false) => {
       // Ignore cleanup errors
     }
   }
+};
+
+/**
+ * Ensure `al2023/lib` (`libnss3.so`, `libnspr4.so`, `libexpat.so.1`, etc.) is available on
+ * non-Amazon-Linux cPanel/CloudLinux hosts where `@sparticuz/chromium` skips extracting `al2023.tar.br`.
+ */
+const ensureAl2023LibsExtracted = async (chromiumModule, extractDir) => {
+  if (process.platform !== 'linux') return null;
+
+  const alLibDir = path.join(extractDir, 'al2023', 'lib');
+  if (fs.existsSync(path.join(alLibDir, 'libnss3.so'))) {
+    return alLibDir;
+  }
+
+  if (al2023ExtractionPromise) {
+    return al2023ExtractionPromise;
+  }
+
+  al2023ExtractionPromise = (async () => {
+    const prevTmpDir = process.env.TMPDIR;
+    const prevTmp = process.env.TMP;
+    const prevTemp = process.env.TEMP;
+    try {
+      const brPath = path.join(BACKEND_ROOT, 'node_modules', '@sparticuz', 'chromium', 'bin', 'al2023.tar.br');
+      if (!fs.existsSync(brPath) || typeof chromiumModule?.inflate !== 'function') return null;
+
+      fs.mkdirSync(extractDir, { recursive: true });
+      process.env.TMPDIR = extractDir;
+      process.env.TMP = extractDir;
+      process.env.TEMP = extractDir;
+
+      await chromiumModule.inflate(brPath);
+      return fs.existsSync(alLibDir) ? alLibDir : null;
+    } catch (err) {
+      console.warn('[PDF Launcher] Optional al2023.tar.br extraction skipped:', err.message);
+      return null;
+    } finally {
+      if (prevTmpDir === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = prevTmpDir;
+      if (prevTmp === undefined) delete process.env.TMP;
+      else process.env.TMP = prevTmp;
+      if (prevTemp === undefined) delete process.env.TEMP;
+      else process.env.TEMP = prevTemp;
+    }
+  })().finally(() => {
+    al2023ExtractionPromise = null;
+  });
+
+  return al2023ExtractionPromise;
 };
 
 /**
@@ -255,15 +312,154 @@ ${dirTags}
 };
 
 /**
+ * Build sanitized, deterministic Chromium flags for `@sparticuz/chromium` (`chrome-headless-shell`)
+ * avoiding the `headless: true` (`--headless=new`), `--headless='shell'`, and `PdfOopif` conflicts
+ * introduced in `puppeteer-core@25` + `@sparticuz/chromium@153`.
+ */
+export const buildSparticuzLaunchArgs = ({ singleProcess = true } = {}) => {
+  const args = [
+    '--headless',
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--no-zygote',
+    ...(singleProcess ? ['--single-process'] : []),
+    '--disable-dev-shm-usage',
+    '--disable-gpu',
+    '--disable-software-rasterizer',
+    '--disable-webgl',
+    '--renderer-process-limit=1',
+    '--js-flags=--max-old-space-size=128',
+    '--disk-cache-size=1',
+    '--media-cache-size=1',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--no-pings',
+    '--disable-extensions',
+    '--disable-background-networking',
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--disable-breakpad',
+    '--disable-crash-reporter',
+    '--disable-default-apps',
+    '--disable-domain-reliability',
+    '--disable-hang-monitor',
+    '--disable-ipc-flooding-protection',
+    '--disable-popup-blocking',
+    '--disable-print-preview',
+    '--disable-sync',
+    '--disable-site-isolation-trials',
+    '--disable-web-security',
+    '--allow-running-insecure-content',
+    '--ignore-gpu-blocklist',
+    '--font-render-hinting=none',
+    '--hide-scrollbars',
+    '--mute-audio',
+    '--enable-automation',
+    '--disable-features=AudioServiceOutOfProcess,IsolateOrigins,site-per-process,Translate,BackForwardCache,AcceptCHFrame,MediaRouter,OptimizationHints,PdfOopif',
+    'about:blank',
+  ];
+  return [...new Set(args)];
+};
+
+/**
+ * Run a lightweight diagnostic probe waiting for stream `close` (rather than `exit`)
+ * so exact exit signal and shared-library loader stderr are captured if launch fails.
+ */
+const probeExecutableFailure = (executablePath, launchEnv) =>
+  new Promise((resolve) => {
+    if (!executablePath || process.platform === 'win32') {
+      resolve('');
+      return;
+    }
+
+    let stderr = '';
+    let settled = false;
+    const finish = (info) => {
+      if (!settled) {
+        settled = true;
+        resolve(info);
+      }
+    };
+
+    try {
+      const child = spawn(executablePath, ['--headless', '--no-sandbox', '--version'], {
+        env: launchEnv,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+
+      const timer = setTimeout(() => {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // Ignore
+        }
+        finish(`probe timeout; stderr=${stderr.trim().slice(0, 300)}`);
+      }, 2500);
+
+      child.stderr?.on('data', (chunk) => {
+        if (stderr.length < 1000) stderr += chunk.toString('utf8');
+      });
+      child.on('error', (err) => {
+        clearTimeout(timer);
+        finish(`probe spawn error: ${err.message}`);
+      });
+      child.on('close', (code, signal) => {
+        clearTimeout(timer);
+        finish(
+          `probe code=${code} signal=${signal || 'none'}${stderr.trim() ? ` stderr=${stderr.trim().slice(0, 400)}` : ''}`
+        );
+      });
+    } catch (err) {
+      finish(`probe failed: ${err.message}`);
+    }
+  });
+
+const acquireBrowserSlot = async () => {
+  let releasePrevious;
+  const previous = browserLockQueue;
+  browserLockQueue = new Promise((resolve) => {
+    releasePrevious = resolve;
+  });
+
+  await previous;
+  let released = false;
+  let timeoutId = null;
+
+  const release = () => {
+    if (released) return;
+    released = true;
+    if (timeoutId) clearTimeout(timeoutId);
+    releasePrevious();
+  };
+
+  timeoutId = setTimeout(release, BROWSER_LOCK_TIMEOUT_MS);
+  if (typeof timeoutId.unref === 'function') timeoutId.unref();
+
+  return release;
+};
+
+/**
  * Launch a headless Puppeteer browser compatible with Windows desktop, cPanel/CloudLinux,
- * and Vercel serverless environments. Automatically isolates userDataDir and cleans it on `.close()`.
+ * and Vercel serverless environments. Automatically serializes launches, isolates userDataDir,
+ * applies CloudLinux memory/thread caps, and cleans profiles on `.close()`.
  */
 export const launchPdfBrowser = async () => {
   applyCpanelStdinGuard();
 
+  const releaseSlot = await acquireBrowserSlot();
   let stage = 'import-browser-deps';
+  let cleanupDone = false;
+  const safeReleaseSlot = () => {
+    if (!cleanupDone) {
+      cleanupDone = true;
+      releaseSlot();
+    }
+  };
+
   try {
-    const chromium = (await import('@sparticuz/chromium')).default;
+    const chromiumNs = await import('@sparticuz/chromium');
+    const chromium = chromiumNs.default;
     const puppeteer = (await import('puppeteer-core')).default;
 
     // Disable SwiftShader WebGL stack for HTML->PDF rendering to lower memory & library footprint on shared hosts
@@ -285,60 +481,141 @@ export const launchPdfBrowser = async () => {
     const localExecutablePath = getLocalBrowserExecutablePath();
     const executablePath = localExecutablePath || (await extractSparticuzChromium(chromium, extractDir));
 
+    const alLibDir =
+      !localExecutablePath && process.platform === 'linux'
+        ? await ensureAl2023LibsExtracted(chromiumNs, extractDir)
+        : null;
+
     stage = 'create-profile-dir';
     const userDataDir = fs.mkdtempSync(path.join(profilesBaseDir, 'chrome-'));
-
-    const baseArgs = localExecutablePath
-      ? [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-        ]
-      : [...chromium.args, '--disable-dev-shm-usage'];
-
-    const dedupedArgs = [...new Set(baseArgs)];
 
     const xdgConfigHome = path.join(userDataDir, '.config');
     const xdgCacheHome = path.join(userDataDir, '.cache');
     fs.mkdirSync(xdgConfigHome, { recursive: true });
     fs.mkdirSync(xdgCacheHome, { recursive: true });
 
-    const launchEnv = {
+    const baseEnv = {
       ...process.env,
       HOME: process.platform === 'win32' ? process.env.HOME : userDataDir,
       XDG_CONFIG_HOME: xdgConfigHome,
       XDG_CACHE_HOME: xdgCacheHome,
+      // Bound glibc malloc arenas and threadpools so shared CloudLinux cPanel LVE accounts
+      // do not hit NPROC / VMEM spikes and trigger 503 / SIGKILL.
+      MALLOC_ARENA_MAX: '2',
+      OMP_NUM_THREADS: '1',
+      OPENBLAS_NUM_THREADS: '1',
+      UV_THREADPOOL_SIZE: '1',
     };
 
     if (!localExecutablePath && process.platform !== 'win32') {
       const fontsDir = path.join(extractDir, 'fonts');
       if (fs.existsSync(fontsDir)) {
         const { fontConfigDir, fontConfigFile } = createIsolatedFontconfig(userDataDir, fontsDir);
-        launchEnv.FONTCONFIG_PATH = fontConfigDir;
-        launchEnv.FONTCONFIG_FILE = fontConfigFile;
-      }
-      const alLibDir = path.join(extractDir, 'al2023', 'lib');
-      if (fs.existsSync(alLibDir)) {
-        launchEnv.LD_LIBRARY_PATH = process.env.LD_LIBRARY_PATH
-          ? `${alLibDir}:${process.env.LD_LIBRARY_PATH}`
-          : alLibDir;
+        baseEnv.FONTCONFIG_PATH = fontConfigDir;
+        baseEnv.FONTCONFIG_FILE = fontConfigFile;
       }
     }
 
+    const withAlLibSuffix = alLibDir
+      ? (process.env.LD_LIBRARY_PATH ? `${process.env.LD_LIBRARY_PATH}:${alLibDir}` : alLibDir)
+      : process.env.LD_LIBRARY_PATH;
+    const withAlLibPrefix = alLibDir
+      ? (process.env.LD_LIBRARY_PATH ? `${alLibDir}:${process.env.LD_LIBRARY_PATH}` : alLibDir)
+      : process.env.LD_LIBRARY_PATH;
+
+    const launchAttempts = localExecutablePath
+      ? [
+          {
+            label: 'local-browser',
+            options: {
+              headless: true,
+              args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-gpu',
+                '--renderer-process-limit=1',
+              ],
+              executablePath,
+              userDataDir,
+              env: baseEnv,
+            },
+          },
+        ]
+      : [
+          {
+            label: 'sparticuz-shell-single-process',
+            options: {
+              headless: 'shell',
+              ignoreDefaultArgs: true,
+              args: buildSparticuzLaunchArgs({ singleProcess: true }),
+              executablePath,
+              userDataDir,
+              env: {
+                ...baseEnv,
+                ...(withAlLibSuffix ? { LD_LIBRARY_PATH: withAlLibSuffix } : {}),
+              },
+            },
+          },
+          {
+            label: 'sparticuz-shell-multi-process',
+            options: {
+              headless: 'shell',
+              ignoreDefaultArgs: true,
+              args: buildSparticuzLaunchArgs({ singleProcess: false }),
+              executablePath,
+              userDataDir,
+              env: {
+                ...baseEnv,
+                ...(withAlLibSuffix ? { LD_LIBRARY_PATH: withAlLibSuffix } : {}),
+              },
+            },
+          },
+          ...(withAlLibPrefix && withAlLibPrefix !== withAlLibSuffix
+            ? [
+                {
+                  label: 'sparticuz-shell-al2023-prefix',
+                  options: {
+                    headless: 'shell',
+                    ignoreDefaultArgs: true,
+                    args: buildSparticuzLaunchArgs({ singleProcess: true }),
+                    executablePath,
+                    userDataDir,
+                    env: {
+                      ...baseEnv,
+                      LD_LIBRARY_PATH: withAlLibPrefix,
+                    },
+                  },
+                },
+              ]
+            : []),
+        ];
+
     stage = `launch-browser(${executablePath ? path.basename(executablePath) : 'none'})`;
-    let browser;
-    try {
-      browser = await puppeteer.launch({
-        headless: true,
-        args: dedupedArgs,
-        executablePath,
-        userDataDir,
-        env: launchEnv,
-      });
-    } catch (launchError) {
-      fs.rmSync(userDataDir, { recursive: true, force: true });
-      throw launchError;
+    let browser = null;
+    let lastError = null;
+
+    for (const attempt of launchAttempts) {
+      try {
+        browser = await puppeteer.launch(attempt.options);
+        break;
+      } catch (launchError) {
+        lastError = launchError;
+        console.warn(`[PDF Launcher] Attempt "${attempt.label}" failed: ${launchError.message}`);
+      }
+    }
+
+    if (!browser) {
+      const probeDetail = await probeExecutableFailure(executablePath, launchAttempts[0].options.env);
+      try {
+        fs.rmSync(userDataDir, { recursive: true, force: true });
+      } catch {
+        // Ignore cleanup errors
+      }
+      if (probeDetail && lastError && typeof lastError.message === 'string') {
+        lastError.message = `${lastError.message}\n[${probeDetail}]`;
+      }
+      throw lastError || new Error('Failed to launch headless browser.');
     }
 
     const originalClose = browser.close.bind(browser);
@@ -351,11 +628,13 @@ export const launchPdfBrowser = async () => {
         } catch {
           // Best-effort profile cleanup
         }
+        safeReleaseSlot();
       }
     };
 
     return browser;
   } catch (err) {
+    safeReleaseSlot();
     if (err && typeof err.message === 'string' && !err.message.startsWith(`[${stage}]`)) {
       err.pdfStage = stage;
     }

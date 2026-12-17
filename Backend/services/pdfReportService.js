@@ -28,6 +28,7 @@ import {
 } from './ledgerPresentation.js';
 import { getRentalSummaryWithCarryForward } from './rentalCarryForwardService.js';
 import { launchPdfBrowser } from '../utils/puppeteerLauncher.js';
+import { generateMonthlyFundsReportFallback } from './fundsReportPdfFallback.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -675,74 +676,81 @@ export const generateMonthlyFundsReport = async (monthYear) => {
     }
   };
 
-  const browser = await launchPdfBrowser();
   try {
-    const hasAnyPdfAttachments = accountStatements.some((a) => a.attachedPdfs?.length > 0);
-
-    if (!hasAnyPdfAttachments) {
-      const page = await browser.newPage();
-      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded', timeout: 60000 });
-      await waitForImagesToDecode(page);
-      const pdfBuffer = await page.pdf(pdfOptions);
-      return pdfBuffer;
-    }
-
-    // PDF attachment merging mode via pdf-lib
-    const { PDFDocument } = await import('pdf-lib');
-    const mergedDoc = await PDFDocument.create();
-
-    // 1. Render Base Report (Pages 1 to 8: Overview, Matrix, Tenancy, Journal, Head-Wise)
-    const baseHtml = compiledTemplate({
-      ...templateData,
-      skipAccountStatements: true,
-    });
-    const basePage = await browser.newPage();
-    await basePage.setContent(baseHtml, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    const basePdfBuffer = await basePage.pdf(pdfOptions);
-    await basePage.close();
-
-    const baseDoc = await PDFDocument.load(basePdfBuffer);
-    const copiedBasePages = await mergedDoc.copyPages(baseDoc, baseDoc.getPageIndices());
-    for (const p of copiedBasePages) mergedDoc.addPage(p);
-
-    // 2. Render each account statement + attach its PDFs/images right after its ledger (reuse one page to save memory)
-    const accPage = await browser.newPage();
+    const browser = await launchPdfBrowser();
     try {
-      for (const acc of accountStatements) {
-        const accHtml = compiledTemplate({
-          ...templateData,
-          singleAccountOnly: true,
-          accountStatements: [acc],
-        });
-        await accPage.setContent(accHtml, { waitUntil: 'domcontentloaded', timeout: 60000 });
-        await waitForImagesToDecode(accPage);
-        const accPdfBuffer = await accPage.pdf(pdfOptions);
+      const hasAnyPdfAttachments = accountStatements.some((a) => a.attachedPdfs?.length > 0);
 
-        const accDoc = await PDFDocument.load(accPdfBuffer);
-        const copiedAccPages = await mergedDoc.copyPages(accDoc, accDoc.getPageIndices());
-        for (const p of copiedAccPages) mergedDoc.addPage(p);
+      if (!hasAnyPdfAttachments) {
+        const page = await browser.newPage();
+        await page.setContent(htmlContent, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await waitForImagesToDecode(page);
+        const pdfBuffer = await page.pdf(pdfOptions);
+        return pdfBuffer;
+      }
 
-        // Spliced right under this bank ledger: merge any attached PDF files
-        if (acc.attachedPdfs?.length > 0) {
-          for (const pdfItem of acc.attachedPdfs) {
-            try {
-              const attachedDoc = await PDFDocument.load(pdfItem.buffer);
-              const copiedPages = await mergedDoc.copyPages(attachedDoc, attachedDoc.getPageIndices());
-              for (const p of copiedPages) mergedDoc.addPage(p);
-            } catch (pdfErr) {
-              console.error(`Failed to merge attached PDF "${pdfItem.fileName}":`, pdfErr.message);
+      // PDF attachment merging mode via pdf-lib
+      const { PDFDocument } = await import('pdf-lib');
+      const mergedDoc = await PDFDocument.create();
+
+      // 1. Render Base Report (Pages 1 to 8: Overview, Matrix, Tenancy, Journal, Head-Wise)
+      const baseHtml = compiledTemplate({
+        ...templateData,
+        skipAccountStatements: true,
+      });
+      const basePage = await browser.newPage();
+      await basePage.setContent(baseHtml, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      const basePdfBuffer = await basePage.pdf(pdfOptions);
+      await basePage.close();
+
+      const baseDoc = await PDFDocument.load(basePdfBuffer);
+      const copiedBasePages = await mergedDoc.copyPages(baseDoc, baseDoc.getPageIndices());
+      for (const p of copiedBasePages) mergedDoc.addPage(p);
+
+      // 2. Render each account statement + attach its PDFs/images right after its ledger (reuse one page to save memory)
+      const accPage = await browser.newPage();
+      try {
+        for (const acc of accountStatements) {
+          const accHtml = compiledTemplate({
+            ...templateData,
+            singleAccountOnly: true,
+            accountStatements: [acc],
+          });
+          await accPage.setContent(accHtml, { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await waitForImagesToDecode(accPage);
+          const accPdfBuffer = await accPage.pdf(pdfOptions);
+
+          const accDoc = await PDFDocument.load(accPdfBuffer);
+          const copiedAccPages = await mergedDoc.copyPages(accDoc, accDoc.getPageIndices());
+          for (const p of copiedAccPages) mergedDoc.addPage(p);
+
+          // Spliced right under this bank ledger: merge any attached PDF files
+          if (acc.attachedPdfs?.length > 0) {
+            for (const pdfItem of acc.attachedPdfs) {
+              try {
+                const attachedDoc = await PDFDocument.load(pdfItem.buffer);
+                const copiedPages = await mergedDoc.copyPages(attachedDoc, attachedDoc.getPageIndices());
+                for (const p of copiedPages) mergedDoc.addPage(p);
+              } catch (pdfErr) {
+                console.error(`Failed to merge attached PDF "${pdfItem.fileName}":`, pdfErr.message);
+              }
             }
           }
         }
+      } finally {
+        await accPage.close();
       }
-    } finally {
-      await accPage.close();
-    }
 
-    const mergedBytes = await mergedDoc.save();
-    return Buffer.from(mergedBytes);
-  } finally {
-    await browser.close();
+      const mergedBytes = await mergedDoc.save();
+      return Buffer.from(mergedBytes);
+    } finally {
+      await browser.close().catch(() => {});
+    }
+  } catch (browserErr) {
+    console.warn(
+      `[PDF Report] Browser PDF generation failed (${browserErr?.message || browserErr}); using pdf-lib fallback generator.`,
+    );
+    return await generateMonthlyFundsReportFallback(templateData);
   }
 };
 
