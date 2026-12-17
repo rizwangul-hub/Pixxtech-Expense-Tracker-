@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { DuroodLoader } from './DuroodLoader.jsx';
 import {
   Database,
   Download,
@@ -243,14 +242,8 @@ export function DatabaseBackupSection({ currentUser }) {
               className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition"
               title="Refresh backup records"
             >
-              {loadingHistory ? (
-                <DuroodLoader variant="inline" />
-              ) : (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Refresh
-                </>
-              )}
+              <RefreshCw className="w-3.5 h-3.5" />
+              Refresh
             </button>
           </div>
         </div>
@@ -337,14 +330,8 @@ export function DatabaseBackupSection({ currentUser }) {
             disabled={creatingBackup}
             className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-blue-900/30 transition disabled:opacity-50 cursor-pointer"
           >
-            {creatingBackup ? (
-              <DuroodLoader variant="inline" className="text-white" />
-            ) : (
-              <>
-                <Database className="w-4 h-4" />
-                Create Monthly Backup
-              </>
-            )}
+            <Database className="w-4 h-4" />
+            Create Monthly Backup
           </button>
 
           {createSuccess && (
@@ -415,8 +402,8 @@ export function DatabaseBackupSection({ currentUser }) {
           </span>
         </div>
 
-        {loadingHistory ? (
-          <DuroodLoader variant="section" className="py-12" />
+        {loadingHistory && history.length === 0 ? (
+          <div className="py-10 text-center text-slate-400 text-xs font-medium">—</div>
         ) : history.length === 0 ? (
           <div className="py-10 text-center text-slate-500 text-xs font-medium">
             No backup records registered yet. Create your first backup above.
@@ -533,14 +520,8 @@ export function DatabaseBackupSection({ currentUser }) {
                 disabled={!selectedFile || validating}
                 className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-900/30 transition disabled:opacity-50 cursor-pointer"
               >
-                {validating ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <FileCheck className="w-4 h-4" />
-                    Validate Backup
-                  </>
-                )}
+                <FileCheck className="w-4 h-4" />
+                Validate Backup
               </button>
             </div>
           </div>
@@ -667,14 +648,8 @@ export function DatabaseBackupSection({ currentUser }) {
                   disabled={restoring || confirmationInput !== 'CONFIRM_RESTORE'}
                   className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-rose-900/30 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  {restoring ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : (
-                    <>
-                      <HardDrive className="w-4 h-4" />
-                      Execute Safe Restore into Database
-                    </>
-                  )}
+                  <HardDrive className="w-4 h-4" />
+                  Execute Safe Restore into Database
                 </button>
               </div>
             </div>

@@ -24,8 +24,6 @@ import {
 import { ledgersAPI } from '../services/api.js';
 import { formatPKR } from '../utils/formatters.js';
 import SingleVoucherPrintModal from '../components/SingleVoucherPrintModal.jsx';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
-import { DUROOD_SHARIF_TEXT } from '../utils/loadingTracker.js';
 
 export function LedgersPage({ currentUser, initialType, initialEntityId }) {
   // Ledger Type Selector
@@ -256,14 +254,8 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
             disabled={loading}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs shadow-sm transition"
           >
-            {loading ? (
-              <DuroodLoader variant="inline" />
-            ) : (
-              <>
-                <RefreshCw size={14} className="text-slate-600" />
-                Refresh Ledger
-              </>
-            )}
+            <RefreshCw size={14} className="text-slate-600" />
+            Refresh Ledger
           </button>
           <button
             onClick={handleDownloadPDF}
@@ -271,14 +263,8 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition"
             title="Download Official A4 PDF Statement of this Head Ledger"
           >
-            {downloadingPdf ? (
-              <DuroodLoader variant="inline" className="text-white" />
-            ) : (
-              <>
-                <Download size={14} className="text-white" />
-                <span>Download Head Ledger PDF</span>
-              </>
-            )}
+            <Download size={14} className="text-white" />
+            <span>Download Head Ledger PDF</span>
           </button>
         </div>
       </div>
@@ -327,7 +313,7 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
               {ledgerType === 'RENT' ? (
                 <option value="">★ All Properties &amp; Units (Consolidated)</option>
               ) : entities.length === 0 ? (
-                <option value="">{loadingEntities ? DUROOD_SHARIF_TEXT : 'No entities available'}</option>
+                <option value="">{loadingEntities ? 'Loading...' : 'No entities available'}</option>
               ) : isAccountHead && entities.some((e) => e.group) ? (
                 <>
                   {entities.filter((e) => e.group === 'CONSOLIDATED').map((item) => (
@@ -625,19 +611,13 @@ export function LedgersPage({ currentUser, initialType, initialEntityId }) {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition self-start sm:self-auto"
                 title="Download Official A4 PDF Statement of this Head Ledger"
               >
-                {downloadingPdf ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <Download size={13} className="text-white" />
-                    <span>Download Head Ledger PDF</span>
-                  </>
-                )}
+                <Download size={13} className="text-white" />
+                <span>Download Head Ledger PDF</span>
               </button>
             </div>
 
             {loading && entries.length === 0 ? (
-              <DuroodLoader variant="section" className="py-12" />
+              <div className="py-12 text-center text-xs text-slate-400 font-bold">—</div>
             ) : entries.length === 0 ? (
               <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-xl">
                 <BookOpen size={28} className="mx-auto text-slate-400 mb-2" />

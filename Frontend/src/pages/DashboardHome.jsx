@@ -27,7 +27,6 @@ import {
   Minimize2,
 } from 'lucide-react';
 import { formatPKR } from '../utils/formatters.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 import {
   propertiesAPI,
   tenantsAPI,
@@ -794,7 +793,7 @@ export function DashboardHome({
             </div>
             <div className="text-3xl font-black text-slate-900 mt-1.5 tracking-tight font-mono">
               {monthlyLoading ? (
-                <DuroodLoader variant="inline" />
+                <span className="text-slate-400 text-2xl">—</span>
               ) : (
                 totalEntriesCount
               )}
@@ -823,7 +822,7 @@ export function DashboardHome({
             </div>
             <div className="text-2xl font-black text-slate-900 mt-1.5 tracking-tight font-mono">
               {monthlyLoading ? (
-                <DuroodLoader variant="inline" />
+                <span className="text-slate-400 text-2xl">—</span>
               ) : (
                 transactionStats?.uniqueVouchersCount ?? 0
               )}
@@ -843,7 +842,7 @@ export function DashboardHome({
             </div>
             <div className="text-lg font-black text-sky-900 mt-2 font-mono truncate">
               {monthlyLoading ? (
-                <DuroodLoader variant="inline" />
+                <span className="text-slate-400 text-2xl">—</span>
               ) : (
                 formatPKR(transactionStats?.filteredLineTotal ?? 0)
               )}

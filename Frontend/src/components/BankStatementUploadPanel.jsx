@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileDown, FileText, Paperclip, Upload } from 'lucide-react';
 import { bankStatementsAPI } from '../services/api.js';
-import { DuroodLoader } from './DuroodLoader.jsx';
-import { DUROOD_SHARIF_TEXT } from '../utils/loadingTracker.js';
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -143,7 +141,7 @@ export function BankStatementUploadPanel() {
               required
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 disabled:bg-slate-100"
             >
-              <option value="">{loading ? DUROOD_SHARIF_TEXT : 'Select account…'}</option>
+              <option value="">Select account…</option>
               {accounts.map((account) => (
                 <option key={account._id} value={account._id}>
                   {account.name}{account.accountNumber ? ` (${account.accountNumber})` : ''} — {account.type}
@@ -194,14 +192,8 @@ export function BankStatementUploadPanel() {
             disabled={uploading || loading || !accountId || files.length === 0 || files.length > 10}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {uploading ? (
-              <DuroodLoader variant="inline" className="text-white" />
-            ) : (
-              <>
-                <Upload size={14} />
-                Upload statement
-              </>
-            )}
+            <Upload size={14} />
+            Upload statement
           </button>
         </div>
       </form>
@@ -211,9 +203,7 @@ export function BankStatementUploadPanel() {
           <h3 className="font-bold text-slate-800">Existing statements for {month}</h3>
           <span className="text-slate-500">{statementData.totalStatementsAttached || 0} file(s)</span>
         </div>
-        {loading ? (
-          <DuroodLoader variant="section" className="py-4" />
-        ) : accounts.filter((account) => account.fileCount > 0).length === 0 ? (
+        {accounts.filter((account) => account.fileCount > 0).length === 0 ? (
           <p className="rounded-lg border border-dashed border-slate-300 py-5 text-center text-xs text-slate-500">
             No bank statements attached for this month.
           </p>

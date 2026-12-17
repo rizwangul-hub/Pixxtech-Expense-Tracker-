@@ -25,7 +25,6 @@ import { rentReceivedAPI, accountsAPI, propertiesAPI, tenantsAPI } from '../serv
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin, isVerifier, isDataEntry, isOperationalEntryBlocked } from '../utils/permissions.js';
 import SingleVoucherPrintModal from '../components/SingleVoucherPrintModal.jsx';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function RentReceivedPage({
   currentUser,
@@ -555,9 +554,7 @@ export function RentReceivedPage({
             <tbody className="divide-y divide-slate-800/60">
               {loading && receipts.length === 0 ? (
                 <tr>
-                  <td colSpan="11" className="py-8 text-center">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="11" className="py-8 text-center text-slate-400">—</td>
                 </tr>
               ) : receipts.length === 0 ? (
                 <tr>
@@ -784,10 +781,8 @@ export function RentReceivedPage({
               </div>
 
               {/* Dynamic Lease & Due Snapshot Card */}
-              {loadingLease ? (
-                <div className="p-3 bg-slate-950 rounded-lg text-center">
-                  <DuroodLoader variant="section" className="py-1" />
-                </div>
+              {loadingLease && !selectedTenantLease ? (
+                <div className="p-3 bg-slate-950 rounded-lg text-center text-slate-400">—</div>
               ) : selectedTenantLease && selectedTenantLease.hasActiveAgreement ? (
                 <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 uppercase tracking-wider">
@@ -1020,7 +1015,7 @@ export function RentReceivedPage({
                   disabled={submitting}
                   className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  {submitting ? <DuroodLoader variant="inline" className="text-white" /> : 'Save Rent Payment'}
+                  Save Rent Payment
                 </button>
               </div>
             </form>

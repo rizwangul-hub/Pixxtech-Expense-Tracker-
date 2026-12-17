@@ -30,7 +30,7 @@ import { LoginForm } from './components/LoginForm.jsx';
 import { CommunicationsProvider, canUseCommunications } from './communications/CommunicationsProvider.jsx';
 import { SystemUpdateProvider } from './context/SystemUpdateContext.jsx';
 import { SystemUpdateManager } from './components/updates/SystemUpdateManager.jsx';
-import { DuroodLoader } from './components/DuroodLoader.jsx';
+import { SuspenseLoadingBridge } from './components/DuroodLoader.jsx';
 import { GlobalDuroodLoader } from './components/GlobalDuroodLoader.jsx';
 import loadingImg from './assets/image/loading.png';
 import loadingMobileImg from './assets/image/loadingmb.jpg';
@@ -245,47 +245,6 @@ function AppContent() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="fixed inset-0 z-50 w-screen h-screen bg-slate-950 overflow-hidden select-none flex items-center justify-center">
-        {/* Mobile / Responsive view loading artwork */}
-        <img
-          src={loadingMobileImg}
-          alt="Pakistan Expense Tracker Loading..."
-          className="w-full h-full object-cover object-center block md:hidden"
-        />
-        {/* Desktop view loading artwork */}
-        <img
-          src={loadingImg}
-          alt="Pakistan Expense Tracker Loading..."
-          className="w-full h-full object-cover object-center hidden md:block"
-        />
-      </div>
-    );
-  }
-
-  // Unauthenticated user -> Login view
-  if (!user) {
-    return (
-      <>
-        <GlobalDuroodLoader />
-        <LoginForm onLoginSuccess={handleLoginSuccess} />
-      </>
-    );
-  }
-
-  // Attendance takers only ever see the mobile attendance screen
-  if (user.role === 'ATTENDANCE_TAKER') {
-    return (
-      <>
-        <GlobalDuroodLoader />
-        <Suspense fallback={<DuroodLoader variant="overlay" />}>
-          <AttendanceTakerApp user={user} onLogout={handleLogout} />
-        </Suspense>
-      </>
-    );
-  }
-
   // Main Application Layout View Switching
   const handleNavChange = (viewId) => {
     setCurrentSection(viewId);
@@ -331,12 +290,38 @@ function AppContent() {
     setCurrentSection('accounts');
   };
 
-  return (
+  let viewContent;
+  if (loading) {
+    viewContent = (
+      <div className="fixed inset-0 z-50 w-screen h-screen bg-slate-950 overflow-hidden select-none flex items-center justify-center">
+        {/* Mobile / Responsive view loading artwork */}
+        <img
+          src={loadingMobileImg}
+          alt="Pakistan Expense Tracker Loading..."
+          className="w-full h-full object-cover object-center block md:hidden"
+        />
+        {/* Desktop view loading artwork */}
+        <img
+          src={loadingImg}
+          alt="Pakistan Expense Tracker Loading..."
+          className="w-full h-full object-cover object-center hidden md:block"
+        />
+      </div>
+    );
+  } else if (!user) {
+    viewContent = <LoginForm onLoginSuccess={handleLoginSuccess} />;
+  } else if (user.role === 'ATTENDANCE_TAKER') {
+    viewContent = (
+      <Suspense fallback={<SuspenseLoadingBridge />}>
+        <AttendanceTakerApp user={user} onLogout={handleLogout} />
+      </Suspense>
+    );
+  } else {
+    viewContent = (
     <CommunicationsProvider
       user={user}
       onOpenMessages={() => handleNavChange('communications')}
     >
-    <GlobalDuroodLoader />
     <MainLayout
       user={user}
       sidebarHidden={sidebarHidden}
@@ -357,7 +342,7 @@ function AppContent() {
         window.history.pushState({}, '', '/operational');
       }}
     >
-      <Suspense fallback={<DuroodLoader variant="overlay" />}>
+      <Suspense fallback={<SuspenseLoadingBridge />}>
       {currentSection === 'ai-finance-assistant' && hasPermission(user, PERMISSIONS.VIEW_FINANCIALS) ? (
         <AiFinanceAssistantPage key={user?._id || user?.id || 'ai-assistant'} currentUser={user} messages={assistantMessages || []} setMessages={setAssistantMessages} />
       ) : currentSection === 'communications' && canUseCommunications(user) ? (
@@ -499,6 +484,14 @@ function AppContent() {
       </Suspense>
     </MainLayout>
     </CommunicationsProvider>
+    );
+  }
+
+  return (
+    <>
+      <GlobalDuroodLoader suppress={loading} />
+      {viewContent}
+    </>
   );
 }
 

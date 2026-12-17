@@ -13,7 +13,6 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { staffAPI } from '../services/api.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function StaffDashboardSubTab({ onNavigateTab, onOpenAddEmployeeModal }) {
   const [stats, setStats] = useState(null);
@@ -44,8 +43,8 @@ export function StaffDashboardSubTab({ onNavigateTab, onOpenAddEmployeeModal }) 
     }).format(Number(val) || 0);
   };
 
-  if (loading) {
-    return <DuroodLoader variant="section" className="p-12" />;
+  if (loading && !stats) {
+    return null;
   }
 
   return (

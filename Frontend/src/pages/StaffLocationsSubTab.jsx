@@ -10,7 +10,6 @@ import {
   Tag,
 } from 'lucide-react';
 import { staffAPI } from '../services/api.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function StaffLocationsSubTab() {
   const [locations, setLocations] = useState([]);
@@ -278,7 +277,7 @@ export function StaffLocationsSubTab() {
                   disabled={submitting}
                   className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition"
                 >
-                  {submitting ? <DuroodLoader variant="inline" /> : 'Create Location'}
+                  Create Location
                 </button>
               </div>
             </form>
@@ -335,7 +334,7 @@ export function StaffLocationsSubTab() {
                   disabled={submitting}
                   className="px-4 py-2 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-500 transition"
                 >
-                  {submitting ? <DuroodLoader variant="inline" className="text-white" /> : 'Create Designation'}
+                  Create Designation
                 </button>
               </div>
             </form>

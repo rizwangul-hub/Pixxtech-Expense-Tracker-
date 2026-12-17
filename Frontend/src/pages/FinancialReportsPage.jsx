@@ -28,7 +28,6 @@ import { financialReportsAPI, accountsAPI, propertiesAPI, vouchersAPI } from '..
 import { formatPKR, formatDate, resolveTransactionAccounts } from '../utils/formatters.js';
 import { isAdmin } from '../utils/permissions.js';
 import { MonthlyReportPage } from './MonthlyReportPage.jsx';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 // Month dropdown generator (last 12 months)
 const getMonthOptions = () => {
@@ -506,7 +505,7 @@ export function FinancialReportsPage({ currentUser }) {
                 className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
                 title="Refresh Ledger"
               >
-                {ledgerLoading ? <DuroodLoader variant="inline" /> : <RefreshCw size={14} />}
+                <RefreshCw size={14} />
               </button>
             </div>
 
@@ -517,28 +516,16 @@ export function FinancialReportsPage({ currentUser }) {
                 disabled={exportingExcel}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition disabled:opacity-50"
               >
-                {exportingExcel ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <FileDown size={13} />
-                    <span>Excel Export</span>
-                  </>
-                )}
+                <FileDown size={13} />
+                <span>Excel Export</span>
               </button>
               <button
                 onClick={() => handleExportCSV('account-ledger')}
                 disabled={exportingCSV}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition disabled:opacity-50"
               >
-                {exportingCSV ? (
-                  <DuroodLoader variant="inline" />
-                ) : (
-                  <>
-                    <FileText size={13} />
-                    <span>CSV Export</span>
-                  </>
-                )}
+                <FileText size={13} />
+                <span>CSV Export</span>
               </button>
             </div>
           </div>
@@ -634,9 +621,7 @@ export function FinancialReportsPage({ currentUser }) {
 
                   {ledgerLoading && !ledgerData?.entries?.length ? (
                     <tr>
-                      <td colSpan="9" className="py-12 text-center font-sans">
-                        <DuroodLoader variant="section" className="py-2" />
-                      </td>
+                      <td colSpan="9" className="py-12 text-center font-sans text-slate-400">—</td>
                     </tr>
                   ) : !ledgerData?.entries?.length ? (
                     <tr>
@@ -746,7 +731,7 @@ export function FinancialReportsPage({ currentUser }) {
                 disabled={expenseLoading}
                 className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
               >
-                {expenseLoading ? <DuroodLoader variant="inline" /> : <RefreshCw size={14} />}
+                <RefreshCw size={14} />
               </button>
             </div>
 
@@ -801,9 +786,7 @@ export function FinancialReportsPage({ currentUser }) {
               <tbody className="divide-y divide-slate-800/60">
                 {expenseLoading && !expenseSummary?.heads?.length ? (
                   <tr>
-                    <td colSpan="5" className="py-12 text-center">
-                      <DuroodLoader variant="section" className="py-2" />
-                    </td>
+                    <td colSpan="5" className="py-12 text-center text-slate-400">—</td>
                   </tr>
                 ) : !expenseSummary?.heads?.length ? (
                   <tr>
@@ -924,7 +907,7 @@ export function FinancialReportsPage({ currentUser }) {
                 disabled={propExpenseLoading}
                 className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
               >
-                {propExpenseLoading ? <DuroodLoader variant="inline" /> : <RefreshCw size={14} />}
+                <RefreshCw size={14} />
               </button>
             </div>
 
@@ -941,7 +924,7 @@ export function FinancialReportsPage({ currentUser }) {
           {/* Property Cards */}
           <div className="space-y-3">
             {propExpenseLoading && !propExpenseData?.properties?.length ? (
-              <DuroodLoader variant="section" className="py-12" />
+              <div className="py-12 text-center text-slate-400">—</div>
             ) : !propExpenseData?.properties?.length ? (
               <div className="py-12 text-center text-slate-500">No property expenses found.</div>
             ) : (
@@ -1072,14 +1055,8 @@ export function FinancialReportsPage({ currentUser }) {
                   disabled={txReportLoading}
                   className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5"
                 >
-                  {txReportLoading ? (
-                    <DuroodLoader variant="inline" />
-                  ) : (
-                    <>
-                      <RefreshCw size={12} />
-                      Apply
-                    </>
-                  )}
+                  <RefreshCw size={12} />
+                  Apply
                 </button>
                 <button
                   onClick={() => handleExportExcel('all-transactions')}
@@ -1166,9 +1143,7 @@ export function FinancialReportsPage({ currentUser }) {
                 <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
                   {txReportLoading && !txReportData?.transactions?.length ? (
                     <tr>
-                      <td colSpan="10" className="py-12 text-center font-sans">
-                        <DuroodLoader variant="section" className="py-2" />
-                      </td>
+                      <td colSpan="10" className="py-12 text-center font-sans text-slate-400">—</td>
                     </tr>
                   ) : !txReportData?.transactions?.length ? (
                     <tr>
@@ -1295,14 +1270,8 @@ export function FinancialReportsPage({ currentUser }) {
               disabled={reconcileLoading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition"
             >
-              {reconcileLoading ? (
-                <DuroodLoader variant="inline" />
-              ) : (
-                <>
-                  <RefreshCw size={13} />
-                  Re-Audit
-                </>
-              )}
+              <RefreshCw size={13} />
+              Re-Audit
             </button>
           </div>
 
@@ -1325,9 +1294,7 @@ export function FinancialReportsPage({ currentUser }) {
               <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
                 {reconcileLoading && !reconcileData?.accounts?.length ? (
                   <tr>
-                    <td colSpan="9" className="py-12 text-center font-sans">
-                      <DuroodLoader variant="section" className="py-2" />
-                    </td>
+                    <td colSpan="9" className="py-12 text-center font-sans text-slate-400">—</td>
                   </tr>
                 ) : !reconcileData?.accounts?.length ? (
                   <tr>

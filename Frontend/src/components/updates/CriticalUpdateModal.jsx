@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, RefreshCw, ShieldAlert, Clock, Sparkles } from 'lucide-react';
 import { useSystemUpdate } from '../../context/SystemUpdateContext.jsx';
-import { DuroodLoader } from '../DuroodLoader.jsx';
 
 export const CriticalUpdateModal = () => {
   const { updateAvailable, updateInfo, requestSystemUpdate, isRefreshing } = useSystemUpdate();
@@ -109,14 +108,8 @@ export const CriticalUpdateModal = () => {
               onClick={() => requestSystemUpdate(false)}
               className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-600 hover:to-rose-700 text-white font-extrabold text-sm sm:text-base shadow-xl transition transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
-              {isRefreshing ? (
-                <DuroodLoader variant="inline" className="text-white" />
-              ) : (
-                <>
-                  <RefreshCw size={18} />
-                  <span>Update System Now</span>
-                </>
-              )}
+              <RefreshCw size={18} />
+              <span>Update System Now</span>
             </button>
           </div>
 

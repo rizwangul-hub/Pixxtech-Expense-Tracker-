@@ -44,7 +44,6 @@ import {
   downloadReceiptEvidenceImage,
 } from '../utils/downloadReceipt.js';
 import { isAdmin as checkAdmin, isVerifier } from '../utils/permissions.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const getItemMonth = (item) => {
   if (!item) return '';
@@ -1042,14 +1041,8 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
               className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-2 text-xs font-bold"
               title="Refresh Queue Data"
             >
-              {loading || isRefreshing ? (
-                <DuroodLoader variant="inline" />
-              ) : (
-                <>
-                  <RefreshCw size={16} />
-                  <span>Refresh Queue</span>
-                </>
-              )}
+              <RefreshCw size={16} />
+              <span>Refresh Queue</span>
             </button>
           </div>
         </div>
@@ -1356,16 +1349,10 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-400 bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-emerald-800 disabled:text-emerald-100 disabled:opacity-100"
               title={`Download single merged multi-page PDF where each voucher evidence slip is on a dedicated A4 page (${formatMonthLabel(selectedMonth)})`}
             >
-              {downloadingAllEvidencePdf ? (
-                <DuroodLoader variant="inline" className="text-white" />
-              ) : (
-                <>
-                  <FileText size={14} />
-                  {selectedMonth !== 'ALL'
-                    ? `Download Merged Evidence PDF (${selectedMonth})`
-                    : 'Download Merged Evidence PDF'}
-                </>
-              )}
+              <FileText size={14} />
+              {selectedMonth !== 'ALL'
+                ? `Download Merged Evidence PDF (${selectedMonth})`
+                : 'Download Merged Evidence PDF'}
             </button>
             <button
               type="button"
@@ -1374,22 +1361,16 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-400 bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed disabled:bg-indigo-800 disabled:text-indigo-100 disabled:opacity-100"
               title={`Download ZIP containing individual voucher PDFs + combined master PDF (${formatMonthLabel(selectedMonth)})`}
             >
-              {downloadingAllEvidence ? (
-                <DuroodLoader variant="inline" className="text-white" />
-              ) : (
-                <>
-                  <Download size={14} />
-                  {selectedMonth !== 'ALL'
-                    ? `Download All Evidence ZIP (${selectedMonth})`
-                    : 'Download All Evidence ZIP'}
-                </>
-              )}
+              <Download size={14} />
+              {selectedMonth !== 'ALL'
+                ? `Download All Evidence ZIP (${selectedMonth})`
+                : 'Download All Evidence ZIP'}
             </button>
           </div>
         </div>
 
         {loading && filteredEntries.length === 0 ? (
-          <DuroodLoader variant="section" className="py-16" />
+          <div className="py-16 text-center text-slate-400 text-xs">—</div>
         ) : filteredEntries.length === 0 ? (
           <div className="py-16 text-center text-slate-500 text-xs">
             <CheckCircle2 size={32} className="mx-auto mb-2 text-emerald-500/50" />
@@ -1558,14 +1539,8 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                               className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 shadow transition disabled:opacity-50"
                               title="Download official receipt evidence document (voucher details on top + receipt image on bottom)"
                             >
-                              {downloadingEntryId === entry._id ? (
-                                <DuroodLoader variant="inline" className="text-white" />
-                              ) : (
-                                <>
-                                  <Download size={12} />
-                                  <span>Download</span>
-                                </>
-                              )}
+                              <Download size={12} />
+                              <span>Download</span>
                             </button>
                           </div>
                         </div>
@@ -1707,14 +1682,8 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                             className="py-1.5 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50"
                             title="Unverify: Reverse ledger transactions and return to pending"
                           >
-                            {savingEntryId === entry._id ? (
-                              <DuroodLoader variant="inline" />
-                            ) : (
-                              <>
-                                <RotateCcw size={13} />
-                                <span>Unverify</span>
-                              </>
-                            )}
+                            <RotateCcw size={13} />
+                            <span>Unverify</span>
                           </button>
                           {entryAttachments.length > 0 && (
                             <button
@@ -1882,14 +1851,8 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                                     : 'Download official receipt evidence document'
                                 }
                               >
-                                {downloadingEntryId === entry._id ? (
-                                  <DuroodLoader variant="inline" />
-                                ) : (
-                                  <>
-                                    <Download size={10} className="text-emerald-400" />
-                                    <span>Download</span>
-                                  </>
-                                )}
+                                <Download size={10} className="text-emerald-400" />
+                                <span>Download</span>
                               </button>
                             </div>
                           )}
@@ -2050,14 +2013,8 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                                       className="py-1 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold flex items-center gap-1 transition disabled:opacity-50"
                                       title="Unverify: Reverse ledger transactions and return to pending"
                                     >
-                                      {savingEntryId === entry._id ? (
-                                        <DuroodLoader variant="inline" />
-                                      ) : (
-                                        <>
-                                          <RotateCcw size={11} />
-                                          <span>Unverify</span>
-                                        </>
-                                      )}
+                                      <RotateCcw size={11} />
+                                      <span>Unverify</span>
                                     </button>
                                   </div>
                                   {entryAttachments.length > 0 && (
@@ -2948,11 +2905,7 @@ export const VerifierDashboard = ({ user, onOpenMasterAccounts, onOpenProperties
                   </div>
                 )}
 
-                {editUploading && (
-                  <div className="py-1">
-                    <DuroodLoader variant="inline" />
-                  </div>
-                )}
+                {/* upload status handled by GlobalDuroodLoader */}
               </div>
 
               <div>

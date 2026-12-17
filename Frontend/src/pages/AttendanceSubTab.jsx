@@ -13,7 +13,6 @@ import {
   Download,
 } from 'lucide-react';
 import { attendanceAPI } from '../services/api.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const ATTENDANCE_ORDER = {
   'Bahria Town Office': [
@@ -617,13 +616,7 @@ export const AttendanceSubTab = () => {
               disabled={saving}
               className="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-1.5 rounded-xl transition flex items-center gap-1.5 shadow-sm disabled:opacity-50"
             >
-              {saving ? (
-                <DuroodLoader variant="inline" className="text-white" />
-              ) : (
-                <>
-                  <Save size={14} /> Save Attendance
-                </>
-              )}
+              <Save size={14} /> Save Attendance
             </button>
           </div>
         </div>
@@ -701,9 +694,7 @@ export const AttendanceSubTab = () => {
             <tbody className="divide-y divide-slate-800/60">
               {loading && filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-8 text-center">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="7" className="py-8 text-center text-slate-400 font-semibold">—</td>
                 </tr>
               ) : filteredRows.length === 0 ? (
                 <tr>
@@ -849,9 +840,7 @@ export const AttendanceSubTab = () => {
             <tbody className="divide-y divide-slate-800/60 font-medium">
               {summaryLoading && monthlySummary.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="py-8 text-center">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="8" className="py-8 text-center text-slate-400 font-semibold">—</td>
                 </tr>
               ) : monthlySummary.length === 0 ? (
                 <tr>

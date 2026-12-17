@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { financialReportsAPI, monthlyReportsAPI, verificationAPI, bankStatementsAPI } from '../services/api.js';
 import { isAdmin, isDataEntry } from '../utils/permissions.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -426,14 +425,8 @@ export function MonthlyReportPage({ currentUser }) {
             disabled={loading || resetLoading}
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition disabled:opacity-50"
           >
-            {loading ? (
-              <DuroodLoader variant="inline" className="text-white" />
-            ) : (
-              <>
-                <RefreshCw size={13} />
-                Refresh
-              </>
-            )}
+            <RefreshCw size={13} />
+            Refresh
           </button>
 
           {/* Reset & Sync with Live Ledger — Admin only */}
@@ -444,14 +437,8 @@ export function MonthlyReportPage({ currentUser }) {
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-300 hover:text-white transition disabled:opacity-50"
               title="Reset report snapshot and sync live calculations excluding reversed transactions"
             >
-              {resetLoading ? (
-                <DuroodLoader variant="inline" />
-              ) : (
-                <>
-                  <RotateCcw size={13} />
-                  Reset & Sync
-                </>
-              )}
+              <RotateCcw size={13} />
+              Reset & Sync
             </button>
           )}
 
@@ -464,14 +451,8 @@ export function MonthlyReportPage({ currentUser }) {
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white border border-indigo-600 transition disabled:opacity-50"
                 title="Download standard monthly financial position report PDF"
               >
-                {pdfLoading ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <FileDown size={13} />
-                    Download PDF
-                  </>
-                )}
+                <FileDown size={13} />
+                Download PDF
               </button>
 
               <button
@@ -480,14 +461,8 @@ export function MonthlyReportPage({ currentUser }) {
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-600 transition disabled:opacity-50"
                 title="Download all transaction vouchers with receipt slips as a single multi-page PDF"
               >
-                {evidencePdfLoading ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <FileDown size={13} />
-                    Evidence Slips (PDF)
-                  </>
-                )}
+                <FileDown size={13} />
+                Evidence Slips (PDF)
               </button>
 
               <button
@@ -496,14 +471,8 @@ export function MonthlyReportPage({ currentUser }) {
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-cyan-800 hover:bg-cyan-700 text-cyan-100 border border-cyan-600/70 transition disabled:opacity-50"
                 title="Download all voucher evidence PDFs organized inside a ZIP archive"
               >
-                {evidenceZipLoading ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <FileDown size={13} />
-                    Evidence ZIP
-                  </>
-                )}
+                <FileDown size={13} />
+                Evidence ZIP
               </button>
 
             </>
@@ -539,7 +508,7 @@ export function MonthlyReportPage({ currentUser }) {
       )}
 
       {/* ── Initial Loading State (only when no report data is displayed yet) ── */}
-      {loading && !data && <DuroodLoader variant="section" className="py-20" />}
+      {loading && !data && <div className="py-20 text-center text-slate-400 text-sm">—</div>}
 
       {/* ── Main Content (stays visible behind blocking overlay during reloads) ── */}
       {!error && data && (
@@ -1148,14 +1117,8 @@ export function MonthlyReportPage({ currentUser }) {
                     disabled={uploadingStatement || statementFiles.length === 0 || !statementAccount}
                     className="flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition disabled:opacity-50"
                   >
-                    {uploadingStatement ? (
-                      <DuroodLoader variant="inline" className="text-white" />
-                    ) : (
-                      <>
-                        <Upload size={14} />
-                        Upload & Attach to Account
-                      </>
-                    )}
+                    <Upload size={14} />
+                    Upload & Attach to Account
                   </button>
                 </div>
                 </form>

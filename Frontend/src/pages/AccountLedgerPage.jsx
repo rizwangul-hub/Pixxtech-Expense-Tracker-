@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { accountsAPI, ledgersAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function AccountLedgerPage({
   accountId,
@@ -150,14 +149,8 @@ export function AccountLedgerPage({
             className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 border border-blue-600 px-3 py-2 rounded-lg transition shadow-sm"
             title="Download Official A4 PDF Statement of this Account"
           >
-            {downloadingPdf ? (
-              <DuroodLoader variant="inline" className="text-white" />
-            ) : (
-              <>
-                <Download size={14} className="text-white" />
-                <span>Download PDF Statement</span>
-              </>
-            )}
+            <Download size={14} className="text-white" />
+            <span>Download PDF Statement</span>
           </button>
           <button
             onClick={handlePrint}
@@ -444,9 +437,7 @@ export function AccountLedgerPage({
 
               {loading && filteredEntries.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-8 text-center">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="9" className="py-8 text-center text-slate-400 font-sans">—</td>
                 </tr>
               ) : filteredEntries.length === 0 ? (
                 <tr>

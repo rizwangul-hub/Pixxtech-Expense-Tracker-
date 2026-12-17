@@ -2,25 +2,35 @@ import React, { useEffect, useState } from 'react';
 import { resetLoadingOperations, useGlobalLoading } from '../utils/loadingTracker.js';
 import { DuroodLoader } from './DuroodLoader.jsx';
 
-const FLICKER_DELAY_MS = 120;
+const SHOW_DELAY_MS = 120;
+const HIDE_GRACE_MS = 180;
 
 export function GlobalDuroodLoader({ suppress = false }) {
   const isActive = useGlobalLoading();
-  const [debouncedVisible, setDebouncedVisible] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (isActive && !suppress) {
+    if (suppress) {
+      const resetTimer = setTimeout(() => {
+        setVisible(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
+    }
+
+    if (isActive) {
+      if (visible) return undefined;
       const showTimer = setTimeout(() => {
-        setDebouncedVisible(true);
-      }, FLICKER_DELAY_MS);
+        setVisible(true);
+      }, SHOW_DELAY_MS);
       return () => clearTimeout(showTimer);
     }
 
+    if (!visible) return undefined;
     const hideTimer = setTimeout(() => {
-      setDebouncedVisible(false);
-    }, 0);
+      setVisible(false);
+    }, HIDE_GRACE_MS);
     return () => clearTimeout(hideTimer);
-  }, [isActive, suppress]);
+  }, [isActive, suppress, visible]);
 
   useEffect(() => {
     const handlePageShow = (event) => {
@@ -32,9 +42,7 @@ export function GlobalDuroodLoader({ suppress = false }) {
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
 
-  const isVisible = Boolean(isActive && !suppress && debouncedVisible);
-
-  return <DuroodLoader variant="overlay" visible={isVisible} />;
+  return <DuroodLoader variant="overlay" visible={visible && !suppress} />;
 }
 
 export default GlobalDuroodLoader;

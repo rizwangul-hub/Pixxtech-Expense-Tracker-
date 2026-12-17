@@ -24,7 +24,6 @@ import {
   Eye,
 } from 'lucide-react';
 import { payrollAPI, accountsAPI, uploadAPI } from '../services/api.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const formatPKR = (val) => {
   return new Intl.NumberFormat('en-PK', {
@@ -538,13 +537,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
               className="bg-blue-950/80 hover:bg-blue-900 text-blue-300 border border-blue-800/60 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm disabled:opacity-50"
               title="Download Official Monthly Salary Sheet & Finance Payout PDF"
             >
-              {downloadingMonthlyPDF ? (
-                <DuroodLoader variant="inline" />
-              ) : (
-                <>
-                  <FileSpreadsheet size={14} /> Download PDF Sheet
-                </>
-              )}
+              <FileSpreadsheet size={14} /> Download PDF Sheet
             </button>
 
             <button
@@ -596,13 +589,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
               disabled={saving}
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm disabled:opacity-50"
             >
-              {saving ? (
-                <DuroodLoader variant="inline" className="text-white" />
-              ) : (
-                <>
-                  <Save size={14} /> Finalize & Save Payroll
-                </>
-              )}
+              <Save size={14} /> Finalize & Save Payroll
             </button>
           </div>
         </div>
@@ -766,9 +753,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
             <tbody className="divide-y divide-slate-800/60 font-medium">
               {loading && payrollRows.length === 0 ? (
                 <tr>
-                  <td colSpan="15" className="py-8 text-center">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="15" className="py-8 text-center text-slate-400 font-semibold">—</td>
                 </tr>
               ) : payrollRows.length === 0 ? (
                 <tr>
@@ -1349,12 +1334,6 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                 </div>
               )}
 
-              {/* Upload progress indicator */}
-              {uploadingEvidence && (
-                <div>
-                  <DuroodLoader variant="inline" />
-                </div>
-              )}
             </div>
 
             {/* Evidence Lightbox Preview */}
@@ -1406,14 +1385,8 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                   disabled={processingPay || !selectedAccountId}
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg disabled:opacity-50"
                 >
-                  {uploadingEvidence || processingPay ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : (
-                    <>
-                      <CheckCircle size={15} />
-                      Disburse & Record Payout
-                    </>
-                  )}
+                  <CheckCircle size={15} />
+                  Disburse & Record Payout
                 </button>
               </div>
             </div>
@@ -1483,7 +1456,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                 disabled={processingReverse}
                 className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs disabled:opacity-50"
               >
-                {processingReverse ? <DuroodLoader variant="inline" className="text-white" /> : 'Reverse & Return to Khurshid Queue'}
+                Reverse & Return to Khurshid Queue
               </button>
             </div>
           </div>
@@ -1524,8 +1497,8 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
 
             {/* Modal Content */}
             <div className="p-5 overflow-y-auto space-y-5 flex-1">
-              {ledgerLoading ? (
-                <DuroodLoader variant="section" className="py-12" />
+              {ledgerLoading && !selectedLedgerData ? (
+                <div className="py-12 text-center text-slate-400">—</div>
               ) : selectedLedgerData ? (
                 <>
                   {/* Summary Metric Cards */}

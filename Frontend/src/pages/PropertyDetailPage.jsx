@@ -25,7 +25,6 @@ import {
   UNIT_TYPE_CONFIG,
 } from '../constants/propertyTypes.js';
 import { isAdmin, isDataEntry, isVerifier } from '../utils/permissions.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function PropertyDetailPage({ propertyId, currentUser, onBack }) {
   const [property, setProperty] = useState(null);
@@ -239,11 +238,7 @@ export function PropertyDetailPage({ propertyId, currentUser, onBack }) {
   });
 
   if (loading && !property) {
-    return (
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center">
-        <DuroodLoader variant="section" />
-      </div>
-    );
+    return null;
   }
 
   if (error && !property) {
@@ -281,7 +276,7 @@ export function PropertyDetailPage({ propertyId, currentUser, onBack }) {
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
             title="Refresh units"
           >
-            {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={15} />}
+            <RefreshCw size={15} />
           </button>
         </div>
       </div>
@@ -802,13 +797,7 @@ export function PropertyDetailPage({ propertyId, currentUser, onBack }) {
                   disabled={savingUnit}
                   className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition"
                 >
-                  {savingUnit ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : editingUnit ? (
-                    'Update Unit'
-                  ) : (
-                    'Add Unit'
-                  )}
+                  {editingUnit ? 'Update Unit' : 'Add Unit'}
                 </button>
               </div>
             </form>

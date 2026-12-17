@@ -21,7 +21,6 @@ import {
   PROPERTY_TYPE_CONFIG,
 } from '../constants/propertyTypes.js';
 import { isAdmin, isDataEntry, isVerifier } from '../utils/permissions.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 let propertiesPageCache = {
   properties: [],
@@ -240,7 +239,7 @@ export function PropertiesPage({ currentUser, onSelectProperty }) {
             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
             title="Refresh properties list"
           >
-            {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={16} />}
+            <RefreshCw size={16} />
           </button>
           {canManage && (
             <button
@@ -389,9 +388,7 @@ export function PropertiesPage({ currentUser, onSelectProperty }) {
             <tbody className="divide-y divide-slate-800/60">
               {loading && properties.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-4 py-8 text-center">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="7" className="px-4 py-8 text-center text-slate-400">—</td>
                 </tr>
               ) : properties.length === 0 ? (
                 <tr>
@@ -719,13 +716,7 @@ export function PropertiesPage({ currentUser, onSelectProperty }) {
                   disabled={saving}
                   className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition"
                 >
-                  {saving ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : editingProperty ? (
-                    'Update Property'
-                  ) : (
-                    'Create Property'
-                  )}
+                  {editingProperty ? 'Update Property' : 'Create Property'}
                 </button>
               </div>
             </form>

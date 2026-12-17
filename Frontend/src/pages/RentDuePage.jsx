@@ -18,7 +18,6 @@ import {
 import { rentDueAPI, propertiesAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin, isDataEntry } from '../utils/permissions.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function RentDuePage({ currentUser, onSelectTenant }) {
   const canManageRentDue = isAdmin(currentUser) || isDataEntry(currentUser);
@@ -148,7 +147,7 @@ export function RentDuePage({ currentUser, onSelectTenant }) {
             className="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition shadow-2xs"
             title="Refresh list"
           >
-            {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={16} />}
+            <RefreshCw size={16} />
           </button>
         </div>
       </div>
@@ -297,7 +296,7 @@ export function RentDuePage({ currentUser, onSelectTenant }) {
       {/* Rent Due Table */}
       <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden">
         {loading && rentDueRecords.length === 0 ? (
-          <DuroodLoader variant="section" className="p-12" />
+          <div className="p-12 text-center text-slate-400">—</div>
         ) : rentDueRecords.length === 0 ? (
           <div className="p-12 text-center text-slate-600">
             <Receipt size={36} className="mx-auto mb-2 text-slate-400" />
@@ -501,11 +500,7 @@ export function RentDuePage({ currentUser, onSelectTenant }) {
                   disabled={generating}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-2 rounded-lg text-sm transition disabled:opacity-50 flex items-center gap-2"
                 >
-                  {generating ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : (
-                    <span>Run Generation</span>
-                  )}
+                  <span>Run Generation</span>
                 </button>
               </div>
             </form>

@@ -3,7 +3,6 @@ import { accountsAPI, transactionsAPI, uploadAPI } from '../services/api.js';
 import { EvidenceImageUpload } from './EvidenceImageUpload.jsx';
 import { AiNarrationButton } from './AiNarrationButton.jsx';
 import CelebrationOverlay from './CelebrationOverlay.jsx';
-import { DuroodLoader } from './DuroodLoader.jsx';
 import { useUnsavedGuard } from '../utils/unsavedChangesRegistry.js';
 import {
   Send,
@@ -420,11 +419,6 @@ export const VoucherEntryForm = ({
                 className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono text-blue-700 font-bold focus:outline-none focus:border-blue-600 shadow-2xs"
                 required
               />
-              {fetchingVn && (
-                <span className="absolute right-3 top-2.5 text-xs text-slate-600 font-medium">
-                  <DuroodLoader variant="inline" />
-                </span>
-              )}
             </div>
           </div>
         </div>
@@ -645,14 +639,8 @@ export const VoucherEntryForm = ({
                   disabled={savingCategory || (!propertyId && !unitId && generalMainHeads.length > 0 && !parentCategoryId)}
                   className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 shrink-0 cursor-pointer"
                 >
-                  {savingCategory ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : (
-                    <>
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Head</span>
-                    </>
-                  )}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Head</span>
                 </button>
               </div>
             )}
@@ -779,14 +767,8 @@ export const VoucherEntryForm = ({
             disabled={loading}
             className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-base rounded-xl shadow-md transition flex items-center justify-center gap-2 text-white-keep disabled:opacity-50"
           >
-            {loading ? (
-              <DuroodLoader variant="inline" className="text-white-keep" />
-            ) : (
-              <>
-                <Send className="w-5 h-5 text-white-keep" />
-                <span>Record Voucher (Ctrl + Enter)</span>
-              </>
-            )}
+            <Send className="w-5 h-5 text-white-keep" />
+            <span>Record Voucher (Ctrl + Enter)</span>
           </button>
         </div>
       </form>

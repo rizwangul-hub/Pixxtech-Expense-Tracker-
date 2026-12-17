@@ -19,7 +19,6 @@ import {
 import { tenantsAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin, isDataEntry } from '../utils/permissions.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function TenantsPage({ currentUser, onSelectTenant, onNavigateToAgreements }) {
   const userIsAdmin = isAdmin(currentUser);
@@ -192,7 +191,7 @@ export function TenantsPage({ currentUser, onSelectTenant, onNavigateToAgreement
             className="p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
             title="Refresh list"
           >
-            {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={16} />}
+            <RefreshCw size={16} />
           </button>
         </div>
       </div>
@@ -286,7 +285,7 @@ export function TenantsPage({ currentUser, onSelectTenant, onNavigateToAgreement
       {/* Tenants Table */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl shadow-sm overflow-hidden">
         {loading && tenants.length === 0 ? (
-          <DuroodLoader variant="section" className="p-12" />
+          <div className="p-12 text-center text-slate-400">—</div>
         ) : tenants.length === 0 ? (
           <div className="p-12 text-center text-slate-400">
             <Users size={36} className="mx-auto mb-2 text-slate-600" />
@@ -637,11 +636,7 @@ export function TenantsPage({ currentUser, onSelectTenant, onNavigateToAgreement
                   disabled={formSubmitting}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-2 rounded-lg text-sm transition disabled:opacity-50 flex items-center gap-2"
                 >
-                  {formSubmitting ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : (
-                    <span>{editingTenant ? 'Update Tenant' : 'Save Tenant'}</span>
-                  )}
+                  <span>{editingTenant ? 'Update Tenant' : 'Save Tenant'}</span>
                 </button>
               </div>
             </form>

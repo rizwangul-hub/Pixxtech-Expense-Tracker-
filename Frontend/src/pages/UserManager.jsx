@@ -33,7 +33,6 @@ import {
 } from 'lucide-react';
 import { usersAPI } from '../services/api.js';
 import { formatDate, formatDateTime } from '../utils/formatters.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 // Helper to generate a random secure temporary password
 const generateRandomPassword = () => {
@@ -565,7 +564,7 @@ export function UserManager({ currentUser }) {
               className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
               title="Refresh user list & summary"
             >
-              {loading ? <DuroodLoader variant="inline" /> : <RefreshCw size={16} />}
+              <RefreshCw size={16} />
             </button>
             <button
               onClick={handleOpenGlobalHistory}
@@ -746,9 +745,7 @@ export function UserManager({ currentUser }) {
             <tbody className="divide-y divide-slate-800/60">
               {loading && (!Array.isArray(users) || users.length === 0) ? (
                 <tr>
-                  <td colSpan="11" className="px-4 py-12 text-center">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="11" className="px-4 py-12 text-center text-slate-400">—</td>
                 </tr>
               ) : !Array.isArray(users) || users.length === 0 ? (
                 <tr>
@@ -1003,7 +1000,7 @@ export function UserManager({ currentUser }) {
                 className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
                 title="Refresh activities"
               >
-                {activityLoading ? <DuroodLoader variant="inline" /> : <RefreshCw size={15} />}
+                <RefreshCw size={15} />
               </button>
               <button
                 onClick={handleExportUserActivityCsv}
@@ -1011,14 +1008,8 @@ export function UserManager({ currentUser }) {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition disabled:opacity-40 shadow-sm cursor-pointer"
                 title="Download complete activity audit history as CSV"
               >
-                {exportingCsv ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <Download size={14} />
-                    <span>Export CSV</span>
-                  </>
-                )}
+                <Download size={14} />
+                <span>Export CSV</span>
               </button>
               <button
                 onClick={() => setHistoryModalUser(null)}
@@ -1166,7 +1157,7 @@ export function UserManager({ currentUser }) {
           {/* Activity Stream Table / List */}
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-2.5 bg-slate-950">
               {activityLoading && (!Array.isArray(activityLogs) || activityLogs.length === 0) ? (
-                <DuroodLoader variant="section" className="py-16" />
+                <div className="py-16 text-center text-slate-400">—</div>
               ) : !Array.isArray(activityLogs) || activityLogs.length === 0 ? (
                 <div className="py-16 text-center text-slate-400 border border-dashed border-slate-800 rounded-xl">
                   <History size={28} className="inline-block text-slate-500 mb-2" />
@@ -1456,7 +1447,7 @@ export function UserManager({ currentUser }) {
                     disabled={resetSubmitting}
                     className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold transition disabled:opacity-40"
                   >
-                    {resetSubmitting ? <DuroodLoader variant="inline" className="text-white" /> : 'Confirm Reset'}
+                    Confirm Reset
                   </button>
                 </div>
               </form>
@@ -1529,7 +1520,7 @@ export function UserManager({ currentUser }) {
                   }
                   className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold transition disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  {deleting ? <DuroodLoader variant="inline" className="text-white" /> : 'Delete User Permanently'}
+                  Delete User Permanently
                 </button>
               </div>
             </form>
@@ -1654,7 +1645,7 @@ export function UserManager({ currentUser }) {
                   disabled={creating}
                   className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition disabled:opacity-40"
                 >
-                  {creating ? <DuroodLoader variant="inline" className="text-white" /> : 'Create Account'}
+                  Create Account
                 </button>
               </div>
             </form>

@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { rentAPI, uploadAPI, unitsAPI } from '../services/api.js';
 import { EvidenceImageUpload } from './EvidenceImageUpload.jsx';
 import { AiNarrationButton } from './AiNarrationButton.jsx';
-import { DuroodLoader } from './DuroodLoader.jsx';
-import { DUROOD_SHARIF_TEXT } from '../utils/loadingTracker.js';
 import {
   Building2,
   Home,
@@ -295,11 +293,7 @@ export const RentCollectionModal = ({
             required
           >
             <option value="">
-              {loadingUnits
-                ? DUROOD_SHARIF_TEXT
-                : units.length === 0
-                ? '-- Select a plaza first --'
-                : '-- Select Unit --'}
+              {units.length === 0 ? '-- Select a plaza first --' : '-- Select Unit --'}
             </option>
             {units.map((u) => (
               <option key={u._id} value={u._id}>
@@ -363,7 +357,7 @@ export const RentCollectionModal = ({
                       onClick={handleSaveRent}
                       className="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded transition disabled:opacity-50"
                     >
-                      {savingRent ? <DuroodLoader variant="inline" className="text-[10px] text-white" /> : 'Save'}
+                      Save
                     </button>
                     <button
                       type="button"
@@ -600,14 +594,8 @@ export const RentCollectionModal = ({
             disabled={submitting}
             className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm rounded-lg shadow-lg hover:shadow-blue-900/20 transition flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {submitting ? (
-              <DuroodLoader variant="inline" className="text-white" />
-            ) : (
-              <>
-                <Receipt className="w-4 h-4" />
-                <span>Record Rent Receipt</span>
-              </>
-            )}
+            <Receipt className="w-4 h-4" />
+            <span>Record Rent Receipt</span>
           </button>
         </div>
       </form>

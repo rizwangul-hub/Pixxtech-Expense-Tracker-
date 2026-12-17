@@ -1,6 +1,5 @@
 import React from 'react';
 import { Wallet, AlertTriangle, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react';
-import { DuroodLoader } from './DuroodLoader.jsx';
 
 /**
  * Format currency in Pakistani Rupees (PKR)
@@ -41,11 +40,7 @@ export const CashCustodianBar = ({ custodians = [], onRefresh, loading = false }
             title="Refresh Balances"
             className="p-1.5 text-white hover:bg-slate-800 rounded transition border border-slate-700 disabled:opacity-50 text-white-keep"
           >
-            {loading ? (
-              <DuroodLoader variant="inline" className="text-xs text-white-keep" />
-            ) : (
-              <RefreshCw className="w-3.5 h-3.5 text-white-keep" />
-            )}
+            <RefreshCw className="w-3.5 h-3.5 text-white-keep" />
           </button>
         </div>
       </div>

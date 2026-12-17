@@ -33,7 +33,6 @@ import { CashCustodianBar } from '../components/CashCustodianBar.jsx';
 import { BankStatementUploadPanel } from '../components/BankStatementUploadPanel.jsx';
 import { RentCollectionModal } from '../components/RentCollectionModal.jsx';
 import { VoucherEntryForm } from '../components/VoucherEntryForm.jsx';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 import { RecentEntriesTable } from '../components/RecentEntriesTable.jsx';
 import { accountsAPI, transactionsAPI, otherIncomeAPI, transfersAPI, uploadAPI, verificationAPI } from '../services/api.js';
 import { EvidenceImageUpload } from '../components/EvidenceImageUpload.jsx';
@@ -677,7 +676,7 @@ export const DataEntryDashboard = ({ user }) => {
                     disabled={submittingOther}
                     className="px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition disabled:opacity-50 flex items-center gap-1.5"
                   >
-                    {submittingOther ? <DuroodLoader variant="inline" className="text-white" /> : 'Post Other Income'}
+                    Post Other Income
                   </button>
                 </div>
               </form>
@@ -840,7 +839,7 @@ export const DataEntryDashboard = ({ user }) => {
                     disabled={submittingTransfer}
                     className="px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold transition disabled:opacity-50 flex items-center gap-1.5"
                   >
-                    {submittingTransfer ? <DuroodLoader variant="inline" className="text-white" /> : 'Execute Internal Transfer'}
+                    Execute Internal Transfer
                   </button>
                 </div>
               </form>

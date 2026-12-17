@@ -25,7 +25,6 @@ import {
   FileText,
 } from 'lucide-react';
 import { aiAPI } from '../services/api.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const SUGGESTED_QUESTIONS = [
   { text: 'Give me Bank Al Falah ledger in PDF', icon: Landmark, tag: 'PDF' },
@@ -250,14 +249,8 @@ function PdfDownloadCard({ report, onDownload, downloading }) {
           disabled={downloading}
           className="px-4 py-2 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white rounded-lg text-xs font-bold shadow-lg shadow-rose-950/40 flex items-center justify-center gap-2 transition disabled:opacity-50 flex-shrink-0"
         >
-          {downloading ? (
-            <DuroodLoader variant="inline" className="text-white" />
-          ) : (
-            <>
-              <Download className="w-3.5 h-3.5" />
-              <span>Download PDF</span>
-            </>
-          )}
+          <Download className="w-3.5 h-3.5" />
+          <span>Download PDF</span>
         </button>
       </div>
     </div>
@@ -444,21 +437,15 @@ function TransactionConfirmationCard({
               disabled={disabled || isConfirming || isCancelling}
               className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-semibold transition disabled:opacity-50"
             >
-              {isCancelling ? <DuroodLoader variant="inline" /> : 'Cancel'}
+              Cancel
             </button>
             <button
               onClick={() => onConfirm(actionId)}
               disabled={disabled || isConfirming || isCancelling}
               className="px-4 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-xs font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-1.5 transition disabled:opacity-50"
             >
-              {isConfirming ? (
-                <DuroodLoader variant="inline" className="text-white" />
-              ) : (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Confirm & Save</span>
-                </>
-              )}
+              <Check className="w-3.5 h-3.5" />
+              <span>Confirm & Save</span>
             </button>
           </div>
         </div>
@@ -859,17 +846,7 @@ export function AiFinanceAssistantPage({
           );
         })}
 
-        {/* Loading Indicator */}
-        {loading && (
-          <div className="flex gap-3 max-w-4xl mr-auto justify-start items-center">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-600 flex-shrink-0 flex items-center justify-center shadow-md">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none px-4 py-2.5 shadow-lg">
-              <DuroodLoader variant="inline" />
-            </div>
-          </div>
-        )}
+        {/* Loading Indicator suppressed in favor of GlobalDuroodLoader */}
 
         {/* Error Callout */}
         {error && (
@@ -916,14 +893,8 @@ export function AiFinanceAssistantPage({
             disabled={!input.trim() || loading}
             className="px-3.5 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-lg font-semibold text-xs flex items-center gap-1.5 shadow-md transition disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {loading ? (
-              <DuroodLoader variant="inline" className="text-white" />
-            ) : (
-              <>
-                <Send className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Send</span>
-              </>
-            )}
+            <Send className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Send</span>
           </button>
         </form>
         <p className="text-[11px] text-center text-slate-500 mt-2">

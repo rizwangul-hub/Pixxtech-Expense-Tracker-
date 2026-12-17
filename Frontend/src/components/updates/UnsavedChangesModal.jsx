@@ -1,7 +1,6 @@
 import React from 'react';
 import { AlertCircle, ArrowLeft, RefreshCw, X } from 'lucide-react';
 import { useSystemUpdate } from '../../context/SystemUpdateContext.jsx';
-import { DuroodLoader } from '../DuroodLoader.jsx';
 
 export const UnsavedChangesModal = () => {
   const { unsavedWarning, closeUnsavedWarning, confirmRefreshAnyway, isRefreshing } =
@@ -62,14 +61,8 @@ export const UnsavedChangesModal = () => {
                 onClick={confirmRefreshAnyway}
                 className="w-full sm:w-auto py-2.5 px-3.5 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 hover:text-white font-semibold text-xs rounded-xl border border-rose-500/30 transition flex items-center justify-center gap-1 cursor-pointer"
               >
-                {isRefreshing ? (
-                  <DuroodLoader variant="inline" className="text-rose-300" />
-                ) : (
-                  <>
-                    <RefreshCw size={12} />
-                    <span>Refresh Anyway</span>
-                  </>
-                )}
+                <RefreshCw size={12} />
+                <span>Refresh Anyway</span>
               </button>
 
               <button

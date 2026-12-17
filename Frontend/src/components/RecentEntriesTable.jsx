@@ -1,5 +1,4 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { DuroodLoader } from './DuroodLoader.jsx';
 import {
   FileText,
   Clock,
@@ -601,11 +600,7 @@ export const RecentEntriesTable = ({
             title="Refresh Entries"
             className="p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition border border-slate-300 disabled:opacity-50"
           >
-            {loading ? (
-              <DuroodLoader variant="inline" className="text-xs" />
-            ) : (
-              <RefreshCw className="w-4 h-4" />
-            )}
+            <RefreshCw className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -698,11 +693,9 @@ export const RecentEntriesTable = ({
               </tr>
             </thead>
             <tbody>
-              {loading ? (
+              {loading && filteredPending.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="py-8 text-center text-slate-500 font-medium">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="8" className="py-8 text-center text-slate-400 font-medium">—</td>
                 </tr>
               ) : filteredPending.length === 0 ? (
                 <tr>
@@ -804,14 +797,8 @@ export const RecentEntriesTable = ({
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-[10px] font-bold transition cursor-pointer disabled:opacity-50"
                               title="Download official receipt evidence slip (voucher details on top + receipt image on bottom)"
                             >
-                              {downloadingReceiptId === entry._id ? (
-                                <DuroodLoader variant="inline" className="text-[10px] text-emerald-700" />
-                              ) : (
-                                <>
-                                  <Download size={10} className="text-emerald-600" />
-                                  <span>Download Slip</span>
-                                </>
-                              )}
+                              <Download size={10} className="text-emerald-600" />
+                              <span>Download Slip</span>
                             </button>
                           </div>
                         )}
@@ -839,11 +826,7 @@ export const RecentEntriesTable = ({
                               className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg transition border border-emerald-300 disabled:opacity-50"
                               title="Download Receipt Evidence Slip (voucher details on top + receipt photo on bottom)"
                             >
-                              {downloadingReceiptId === entry._id ? (
-                                <DuroodLoader variant="inline" className="text-[10px] text-emerald-600" />
-                              ) : (
-                                <ImageIcon className="w-4 h-4 text-emerald-600" />
-                              )}
+                              <ImageIcon className="w-4 h-4 text-emerald-600" />
                             </button>
                           )}
                           {canEdit && (
@@ -861,11 +844,7 @@ export const RecentEntriesTable = ({
                             className="p-1.5 text-rose-600 hover:text-rose-900 hover:bg-rose-50 rounded-lg transition border border-rose-200 disabled:opacity-50"
                             title="Delete this pending entry"
                           >
-                            {deletingPendingId === entry._id ? (
-                              <DuroodLoader variant="inline" className="text-[10px] text-rose-600" />
-                            ) : (
-                              <Trash2 className="w-4 h-4" />
-                            )}
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
@@ -949,11 +928,9 @@ export const RecentEntriesTable = ({
               </tr>
             </thead>
             <tbody>
-              {loading ? (
+              {loading && filteredVerified.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-8 text-center text-slate-500 font-medium">
-                    <DuroodLoader variant="section" className="py-2" />
-                  </td>
+                  <td colSpan="9" className="py-8 text-center text-slate-400 font-medium">—</td>
                 </tr>
               ) : filteredVerified.length === 0 ? (
                 <tr>
@@ -1027,14 +1004,8 @@ export const RecentEntriesTable = ({
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-[10px] font-bold transition cursor-pointer disabled:opacity-50"
                               title="Download official receipt evidence slip (voucher details on top + receipt image on bottom)"
                             >
-                              {downloadingReceiptId === tx._id ? (
-                                <DuroodLoader variant="inline" className="text-[10px] text-emerald-700" />
-                              ) : (
-                                <>
-                                  <Download size={10} className="text-emerald-600" />
-                                  <span>Download Slip</span>
-                                </>
-                              )}
+                              <Download size={10} className="text-emerald-600" />
+                              <span>Download Slip</span>
                             </button>
                           </div>
                         )}
@@ -1076,11 +1047,7 @@ export const RecentEntriesTable = ({
                               className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg transition border border-emerald-300 disabled:opacity-50"
                               title="Download Receipt Evidence Slip (voucher details on top + receipt photo on bottom)"
                             >
-                              {downloadingReceiptId === tx._id ? (
-                                <DuroodLoader variant="inline" className="text-[10px] text-emerald-600" />
-                              ) : (
-                                <ImageIcon className="w-4 h-4 text-emerald-600" />
-                              )}
+                              <ImageIcon className="w-4 h-4 text-emerald-600" />
                             </button>
                           )}
                           <button
@@ -1089,11 +1056,7 @@ export const RecentEntriesTable = ({
                             className="p-1.5 text-rose-700 hover:bg-rose-50 rounded-lg transition border border-rose-200 disabled:opacity-50"
                             title="Download PDF Voucher"
                           >
-                            {downloadingPdfId === tx._id ? (
-                              <DuroodLoader variant="inline" className="text-[10px] text-rose-700" />
-                            ) : (
-                              <Download className="w-4 h-4" />
-                            )}
+                            <Download className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setPrintingTx(tx)}
@@ -1118,11 +1081,7 @@ export const RecentEntriesTable = ({
                               className="p-1.5 text-rose-600 hover:text-rose-900 hover:bg-rose-50 rounded-lg transition border border-rose-200 disabled:opacity-50"
                               title={`Delete voucher #${tx.voucherNo}`}
                             >
-                            {deletingTxId === tx._id ? (
-                              <DuroodLoader variant="inline" className="text-[10px] text-rose-600" />
-                            ) : (
                               <Trash2 className="w-4 h-4" />
-                            )}
                             </button>
                           )}
                         </div>
@@ -1741,12 +1700,6 @@ export const RecentEntriesTable = ({
                     </p>
                   </div>
                 )}
-
-                {uploadingEvidence && (
-                  <div className="py-0.5">
-                    <DuroodLoader variant="inline" className="text-[11px] text-amber-300" />
-                  </div>
-                )}
               </div>
 
               <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-800">
@@ -1762,14 +1715,8 @@ export const RecentEntriesTable = ({
                   disabled={savingEdit}
                   className="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded font-semibold transition flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  {savingEdit ? (
-                    <DuroodLoader variant="inline" className="text-white" />
-                  ) : (
-                    <>
-                      <Save className="w-3.5 h-3.5" />
-                      <span>Save Changes</span>
-                    </>
-                  )}
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Changes</span>
                 </button>
               </div>
             </form>

@@ -21,7 +21,6 @@ import {
 import { tenantsAPI } from '../services/api.js';
 import { formatPKR, formatDate } from '../utils/formatters.js';
 import { isAdmin } from '../utils/permissions.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 export function TenantDetailPage({ tenantId, currentUser, onBack, onSelectAgreement }) {
   const [tenantData, setTenantData] = useState(null);
@@ -52,8 +51,8 @@ export function TenantDetailPage({ tenantId, currentUser, onBack, onSelectAgreem
     }
   }, [tenantId]);
 
-  if (loading) {
-    return <DuroodLoader variant="section" className="p-12" />;
+  if (loading && !tenantData) {
+    return null;
   }
 
   if (error || !tenantData) {

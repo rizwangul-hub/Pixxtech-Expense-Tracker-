@@ -14,7 +14,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { staffAPI } from '../services/api.js';
-import { DuroodLoader } from '../components/DuroodLoader.jsx';
 
 const DEPARTMENTS = [
   'ALL',
@@ -542,13 +541,7 @@ export const StaffDirectorySubTab = ({
                     disabled={saving}
                     className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition text-xs disabled:opacity-50"
                   >
-                    {saving ? (
-                      <DuroodLoader variant="inline" className="text-white" />
-                    ) : editingEmp ? (
-                      'Update Package'
-                    ) : (
-                      'Save Employee'
-                    )}
+                    {editingEmp ? 'Update Package' : 'Save Employee'}
                   </button>
                 </div>
               </div>

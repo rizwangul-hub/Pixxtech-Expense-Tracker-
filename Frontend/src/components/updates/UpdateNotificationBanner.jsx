@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Rocket, RefreshCw, Clock, ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
 import { useSystemUpdate } from '../../context/SystemUpdateContext.jsx';
-import { DuroodLoader } from '../DuroodLoader.jsx';
 
 export const UpdateNotificationBanner = () => {
   const { updateAvailable, updateInfo, snoozed, snoozeUpdate, requestSystemUpdate, isRefreshing } =
@@ -80,14 +79,8 @@ export const UpdateNotificationBanner = () => {
                 onClick={() => requestSystemUpdate(false)}
                 className="flex-1 py-2 px-3.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
-                {isRefreshing ? (
-                  <DuroodLoader variant="inline" className="text-white" />
-                ) : (
-                  <>
-                    <RefreshCw size={14} />
-                    <span>Refresh Now</span>
-                  </>
-                )}
+                <RefreshCw size={14} />
+                <span>Refresh Now</span>
               </button>
 
               <button
