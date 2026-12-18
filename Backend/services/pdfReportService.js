@@ -28,7 +28,7 @@ import {
   getLiquidityStatementAmounts,
 } from './ledgerPresentation.js';
 import { getRentalSummaryWithCarryForward } from './rentalCarryForwardService.js';
-import { launchPdfBrowser } from '../utils/puppeteerLauncher.js';
+import { launchPdfBrowser, isConstrainedLinuxHost } from '../utils/puppeteerLauncher.js';
 import { generateMonthlyFundsReportFallback } from './fundsReportPdfFallback.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -574,7 +574,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
               buffer = Buffer.from(rawBase64, 'base64');
             } else if (f.url) {
               try {
-                const res = await fetch(f.url);
+                const res = await fetch(f.url, { signal: AbortSignal.timeout(8000) });
                 if (res.ok) buffer = Buffer.from(await res.arrayBuffer());
               } catch (err) {
                 console.warn(`Could not load attached PDF ${f.fileName} from url:`, err.message);
@@ -610,11 +610,6 @@ export const generateMonthlyFundsReport = async (monthYear) => {
     });
   }
 
-  // 7. Compile Handlebars Template
-  const templatePath = path.join(__dirname, '..', 'templates', 'fundsReportTemplate.html');
-  const templateSource = fs.readFileSync(templatePath, 'utf8');
-  const compiledTemplate = handlebars.compile(templateSource);
-
   const templateData = {
     periodName,
     asOfDate,
@@ -639,6 +634,16 @@ export const generateMonthlyFundsReport = async (monthYear) => {
     generatedDate: formatReportDate(new Date()),
   };
 
+  // Skip Chromium entirely on shared Linux/cPanel hosts without a local browser
+  // to avoid CloudLinux LVE NPROC/VMEM spikes (503 + CORS-stripped proxy responses).
+  if (isConstrainedLinuxHost()) {
+    return await generateMonthlyFundsReportFallback(templateData);
+  }
+
+  // 7. Compile Handlebars Template
+  const templatePath = path.join(__dirname, '..', 'templates', 'fundsReportTemplate.html');
+  const templateSource = fs.readFileSync(templatePath, 'utf8');
+  const compiledTemplate = handlebars.compile(templateSource);
   const htmlContent = compiledTemplate(templateData);
 
   // 8. Launch Puppeteer with unified cPanel/Vercel/Windows-safe launcher

@@ -593,7 +593,7 @@ const embedAttachedImage = async (doc, writer, imgItem) => {
       isPng = match[1].includes('png');
       bytes = Buffer.from(match[2], 'base64');
     } else if (imgItem.src) {
-      const res = await fetch(imgItem.src);
+      const res = await fetch(imgItem.src, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) return;
       const contentType = res.headers.get('content-type') || '';
       isPng = contentType.includes('png') || /\.png$/i.test(imgItem.src);

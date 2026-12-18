@@ -80,7 +80,7 @@ test('puppeteerLauncher: creates isolated fontconfig pointing to extracted fonts
 import pdfAssert from 'node:assert/strict';
 import { test as pdfTest } from 'node:test';
 import { PDFDocument as PdfLibDocument } from 'pdf-lib';
-import { buildSparticuzLaunchArgs as buildLaunchArgs } from '../utils/puppeteerLauncher.js';
+import { buildSparticuzLaunchArgs as buildLaunchArgs, isConstrainedLinuxHost as checkConstrainedHost } from '../utils/puppeteerLauncher.js';
 import { generateMonthlyFundsReportFallback as generateFundsFallback } from '../services/fundsReportPdfFallback.js';
 
 pdfTest('buildSparticuzLaunchArgs enforces clean headless shell & LVE bounds', () => {
@@ -247,4 +247,27 @@ pdfTest('generateMonthlyFundsReportFallback produces valid multi-page PDF with a
 
   const loaded = await PdfLibDocument.load(pdfBuffer);
   pdfAssert.ok(loaded.getPageCount() >= 5, `Expected multi-page report (>=5 pages), got ${loaded.getPageCount()}`);
+});
+
+pdfTest('isConstrainedLinuxHost identifies shared cPanel Linux without local browser cleanly', () => {
+  pdfAssert.equal(
+    checkConstrainedHost({ platform: 'linux', env: {}, localExecutablePath: null }),
+    true
+  );
+  pdfAssert.equal(
+    checkConstrainedHost({ platform: 'linux', env: { VERCEL: '1' }, localExecutablePath: null }),
+    false
+  );
+  pdfAssert.equal(
+    checkConstrainedHost({ platform: 'linux', env: { FORCE_CHROMIUM_PDF: 'true' }, localExecutablePath: null }),
+    false
+  );
+  pdfAssert.equal(
+    checkConstrainedHost({ platform: 'linux', env: {}, localExecutablePath: '/usr/bin/chromium' }),
+    false
+  );
+  pdfAssert.equal(
+    checkConstrainedHost({ platform: 'win32', env: {}, localExecutablePath: null }),
+    false
+  );
 });

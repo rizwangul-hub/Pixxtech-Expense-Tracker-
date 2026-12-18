@@ -55,6 +55,21 @@ export const getLocalBrowserExecutablePath = () => {
 };
 
 /**
+ * Detect shared Linux hosts (e.g. cPanel / CloudLinux / Passenger) without a system browser
+ * and outside Vercel/Lambda serverless containers, where spawning headless Chromium can trip LVE limits (503).
+ */
+export const isConstrainedLinuxHost = ({
+  platform = process.platform,
+  env = process.env,
+  localExecutablePath = getLocalBrowserExecutablePath(),
+} = {}) => {
+  if (platform !== 'linux') return false;
+  if (env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME) return false;
+  if (env.FORCE_CHROMIUM_PDF === 'true') return false;
+  return !localExecutablePath;
+};
+
+/**
  * Verify whether a directory is writable and supports setting executable file permissions
  * (cPanel shared `/tmp` is frequently shared or mounted `noexec`, whereas `<backendRoot>/tmp`
  * belongs exclusively to the app user).
@@ -523,6 +538,7 @@ export const launchPdfBrowser = async () => {
       ? (process.env.LD_LIBRARY_PATH ? `${alLibDir}:${process.env.LD_LIBRARY_PATH}` : alLibDir)
       : process.env.LD_LIBRARY_PATH;
 
+    const constrainedHost = isConstrainedLinuxHost({ localExecutablePath });
     const launchAttempts = localExecutablePath
       ? [
           {
@@ -539,6 +555,23 @@ export const launchPdfBrowser = async () => {
               executablePath,
               userDataDir,
               env: baseEnv,
+            },
+          },
+        ]
+      : constrainedHost
+      ? [
+          {
+            label: 'sparticuz-shell-single-process',
+            options: {
+              headless: 'shell',
+              ignoreDefaultArgs: true,
+              args: buildSparticuzLaunchArgs({ singleProcess: true }),
+              executablePath,
+              userDataDir,
+              env: {
+                ...baseEnv,
+                ...(withAlLibSuffix ? { LD_LIBRARY_PATH: withAlLibSuffix } : {}),
+              },
             },
           },
         ]
@@ -606,7 +639,9 @@ export const launchPdfBrowser = async () => {
     }
 
     if (!browser) {
-      const probeDetail = await probeExecutableFailure(executablePath, launchAttempts[0].options.env);
+      const probeDetail = constrainedHost
+        ? ''
+        : await probeExecutableFailure(executablePath, launchAttempts[0].options.env);
       try {
         fs.rmSync(userDataDir, { recursive: true, force: true });
       } catch {
