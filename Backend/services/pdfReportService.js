@@ -28,7 +28,7 @@ import {
   getLiquidityStatementAmounts,
 } from './ledgerPresentation.js';
 import { getRentalSummaryWithCarryForward } from './rentalCarryForwardService.js';
-import { launchPdfBrowser, isConstrainedLinuxHost } from '../utils/puppeteerLauncher.js';
+import { launchPdfBrowser } from '../utils/puppeteerLauncher.js';
 import { generateMonthlyFundsReportFallback } from './fundsReportPdfFallback.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -634,9 +634,8 @@ export const generateMonthlyFundsReport = async (monthYear) => {
     generatedDate: formatReportDate(new Date()),
   };
 
-  // Skip Chromium entirely on shared Linux/cPanel hosts without a local browser
-  // to avoid CloudLinux LVE NPROC/VMEM spikes (503 + CORS-stripped proxy responses).
-  if (isConstrainedLinuxHost()) {
+  // Optional emergency env opt-out to bypass headless Chromium and render directly via pdf-lib
+  if (process.env.DISABLE_CHROMIUM_PDF === 'true') {
     return await generateMonthlyFundsReportFallback(templateData);
   }
 

@@ -574,6 +574,20 @@ export const launchPdfBrowser = async () => {
               },
             },
           },
+          {
+            label: 'sparticuz-shell-multi-process',
+            options: {
+              headless: 'shell',
+              ignoreDefaultArgs: true,
+              args: buildSparticuzLaunchArgs({ singleProcess: false }),
+              executablePath,
+              userDataDir,
+              env: {
+                ...baseEnv,
+                ...(withAlLibSuffix ? { LD_LIBRARY_PATH: withAlLibSuffix } : {}),
+              },
+            },
+          },
         ]
       : [
           {

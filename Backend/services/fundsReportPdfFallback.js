@@ -8,19 +8,24 @@ const BOTTOM_Y = 38;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
 const COLORS = {
-  navy: rgb(0.118, 0.161, 0.231),
-  gold: rgb(0.96, 0.75, 0.12),
-  purple: rgb(0.231, 0.027, 0.392),
-  slateBg: rgb(0.945, 0.961, 0.976),
-  zebra: rgb(0.975, 0.982, 0.992),
-  border: rgb(0.81, 0.84, 0.89),
-  text: rgb(0.08, 0.1, 0.14),
-  muted: rgb(0.38, 0.43, 0.5),
-  emerald: rgb(0.02, 0.47, 0.34),
-  rose: rgb(0.72, 0.11, 0.11),
+  navy: rgb(0, 0.125, 0.376), // #002060
+  gold: rgb(1, 0.753, 0), // #ffc000
+  purple: rgb(0.231, 0.027, 0.392), // #3b0764
+  incomeHdr: rgb(0.851, 0.918, 0.827), // #d9ead3
+  incomeText: rgb(0.153, 0.306, 0.075), // #274e13
+  expenseHdr: rgb(0.957, 0.8, 0.8), // #f4cccc
+  expenseText: rgb(0.6, 0, 0), // #990000
+  yellowHighlight: rgb(1, 1, 0), // #ffff00
+  slateBg: rgb(0.953, 0.957, 0.965), // #f3f4f6
+  zebra: rgb(0.985, 0.988, 0.994),
+  border: rgb(0.15, 0.15, 0.15),
+  text: rgb(0.02, 0.02, 0.04),
+  muted: rgb(0.32, 0.36, 0.42),
+  emerald: rgb(0.016, 0.471, 0.341), // #047857
+  rose: rgb(0.725, 0.11, 0.11), // #b91c1c
   amberBg: rgb(0.996, 0.96, 0.85),
   white: rgb(1, 1, 1),
-  totalBg: rgb(0.89, 0.92, 0.97),
+  totalBg: rgb(0.953, 0.957, 0.965),
 };
 
 const safeText = (value) => {
@@ -110,48 +115,160 @@ class PdfWriter {
     this.addPage();
   }
 
-  addPage(titleSuffix = '') {
+  addPage(titleSuffix = '', { showBanner = true } = {}) {
     this.page = this.doc.addPage([PAGE_W, PAGE_H]);
     this.pages.push(this.page);
 
-    // Brand top bar
-    this.page.drawRectangle({
-      x: MARGIN_X,
-      y: PAGE_H - 42,
-      width: CONTENT_W,
-      height: 22,
-      color: COLORS.gold,
-      borderColor: COLORS.border,
-      borderWidth: 0.5,
-    });
-    this.page.drawRectangle({
-      x: MARGIN_X,
-      y: PAGE_H - 42,
-      width: 6,
-      height: 22,
-      color: COLORS.purple,
-    });
+    if (showBanner) {
+      this.page.drawRectangle({
+        x: MARGIN_X,
+        y: PAGE_H - 54,
+        width: CONTENT_W,
+        height: 30,
+        color: COLORS.gold,
+        borderColor: rgb(0.79, 0.59, 0),
+        borderWidth: 0.75,
+      });
+      this.page.drawRectangle({
+        x: MARGIN_X,
+        y: PAGE_H - 54,
+        width: 11,
+        height: 30,
+        color: COLORS.purple,
+      });
 
-    const headerTitle = `PIXX TECHNOLOGIES — MONTHLY FUNDS MANAGEMENT REPORT (${safeText(this.meta.periodName)})${titleSuffix ? ` | ${safeText(titleSuffix)}` : ''}`;
-    this.page.drawText(fitText(this.bold, headerTitle, 8.5, CONTENT_W - 140), {
-      x: MARGIN_X + 12,
-      y: PAGE_H - 34,
+      const brandTitle = 'Pixx Technologies';
+      const btw = this.bold.widthOfTextAtSize(brandTitle, 17);
+      this.page.drawText(brandTitle, {
+        x: MARGIN_X + (CONTENT_W - btw) / 2,
+        y: PAGE_H - 45,
+        size: 17,
+        font: this.bold,
+        color: COLORS.navy,
+      });
+
+      if (titleSuffix) {
+        const sub = safeText(titleSuffix);
+        const stw = this.bold.widthOfTextAtSize(sub, 10);
+        this.page.drawText(sub, {
+          x: MARGIN_X + (CONTENT_W - stw) / 2,
+          y: PAGE_H - 68,
+          size: 10,
+          font: this.bold,
+          color: COLORS.text,
+        });
+      }
+      const dateTxt = safeText(this.meta.asOfDate || this.meta.periodName);
+      const dtw = this.bold.widthOfTextAtSize(dateTxt, 8.5);
+      this.page.drawText(dateTxt, {
+        x: MARGIN_X + (CONTENT_W - dtw) / 2,
+        y: PAGE_H - 79,
+        size: 8.5,
+        font: this.bold,
+        color: COLORS.text,
+      });
+
+      const statusBadge = `REPORT STATUS: ${safeText(this.meta.reportStatus)} • GENERATED: ${safeText(this.meta.generatedDate)}`;
+      const sbw = this.bold.widthOfTextAtSize(statusBadge, 7);
+      const boxW = sbw + 14;
+      const boxX = MARGIN_X + (CONTENT_W - boxW) / 2;
+      this.page.drawRectangle({
+        x: boxX,
+        y: PAGE_H - 94,
+        width: boxW,
+        height: 12,
+        color: COLORS.slateBg,
+        borderColor: COLORS.muted,
+        borderWidth: 0.5,
+      });
+      this.page.drawText(statusBadge, {
+        x: boxX + 7,
+        y: PAGE_H - 90.5,
+        size: 7,
+        font: this.bold,
+        color: COLORS.text,
+      });
+
+      this.y = PAGE_H - 108;
+    } else {
+      this.y = PAGE_H - 36;
+    }
+  }
+
+  drawCenteredHeading(title, subtitle = '', color = COLORS.navy) {
+    this.ensureSpace(46);
+    const t = fitText(this.bold, title, 14, CONTENT_W);
+    const tw = this.bold.widthOfTextAtSize(t, 14);
+    this.page.drawText(t, {
+      x: MARGIN_X + (CONTENT_W - tw) / 2,
+      y: this.y - 12,
+      size: 14,
+      font: this.bold,
+      color,
+    });
+    this.y -= 20;
+    if (subtitle) {
+      const s = fitText(this.bold, subtitle, 9.5, CONTENT_W);
+      const sw = this.bold.widthOfTextAtSize(s, 9.5);
+      this.page.drawText(s, {
+        x: MARGIN_X + (CONTENT_W - sw) / 2,
+        y: this.y - 4,
+        size: 9.5,
+        font: this.bold,
+        color: COLORS.text,
+      });
+      this.y -= 14;
+    }
+    const d = safeText(this.meta.asOfDate || this.meta.periodName);
+    const dw = this.bold.widthOfTextAtSize(d, 8.5);
+    this.page.drawText(d, {
+      x: MARGIN_X + (CONTENT_W - dw) / 2,
+      y: this.y - 4,
       size: 8.5,
       font: this.bold,
       color: COLORS.text,
     });
+    this.y -= 16;
+  }
 
-    const rightTag = `${safeText(this.meta.reportStatus)} | ${safeText(this.meta.asOfDate)}`;
-    const rw = this.bold.widthOfTextAtSize(rightTag, 7.5);
-    this.page.drawText(rightTag, {
-      x: PAGE_W - MARGIN_X - rw - 6,
-      y: PAGE_H - 33.5,
-      size: 7.5,
-      font: this.bold,
-      color: COLORS.purple,
+  drawSignOffBlock(data) {
+    this.ensureSpace(45);
+    this.y -= 18;
+    const names = [
+      { top: data.dataEnteredByName || 'Sarfraz Khan (Accountant - Data Entry)', label: 'Data Entered By' },
+      { top: data.checkedByName || 'Khurshid Anwar', label: 'Checked By' },
+      { top: data.preparedByName || 'Pixx Tech Expense Tracker System', label: 'Prepared By' },
+    ];
+    const slotW = CONTENT_W / 3;
+    names.forEach((item, idx) => {
+      const cx = MARGIN_X + idx * slotW + slotW / 2;
+      const lineW = slotW - 24;
+      const topTxt = fitText(this.bold, item.top, 7.5, lineW);
+      const ttw = this.bold.widthOfTextAtSize(topTxt, 7.5);
+      this.page.drawText(topTxt, {
+        x: cx - ttw / 2,
+        y: this.y,
+        size: 7.5,
+        font: this.bold,
+        color: COLORS.text,
+      });
+      this.page.drawLine({
+        start: { x: cx - lineW / 2, y: this.y - 4 },
+        end: { x: cx + lineW / 2, y: this.y - 4 },
+        thickness: 0.75,
+        color: COLORS.text,
+      });
+      const lbl = fitText(this.bold, item.label, 8, lineW);
+      const ltw = this.bold.widthOfTextAtSize(lbl, 8);
+      this.page.drawText(lbl, {
+        x: cx - ltw / 2,
+        y: this.y - 14,
+        size: 8,
+        font: this.bold,
+        color: COLORS.text,
+      });
     });
-
-    this.y = PAGE_H - 54;
+    this.y -= 28;
   }
 
   ensureSpace(heightNeeded, onNewPage) {
@@ -325,52 +442,146 @@ class PdfWriter {
   }
 }
 
-const drawSummarySection = (writer, data) => {
-  const { macro = {}, rentalFinancial = {}, financial40AB = {}, otherFinancial = {} } = data;
-  writer.drawSectionTitle('1. EXECUTIVE FINANCIAL OVERVIEW', `Month: ${data.monthNameYear || data.periodName}`);
+const drawFinancialSummaryPage = (writer, data, config) => {
+  const {
+    subtitle,
+    incomeHeader,
+    incomeTitle,
+    incomeSub,
+    incomeTotalLabel,
+    incomeVal,
+    expenseHeader,
+    expenseTitle,
+    expenseSub,
+    expenseTotalLabel,
+    expenseVal,
+    netLabel,
+    netVal,
+  } = config;
 
   const cols = [
-    { label: 'Financial Metric', width: CONTENT_W * 0.52, align: 'left' },
-    { label: 'Category / Scope', width: CONTENT_W * 0.24, align: 'left' },
-    { label: 'Amount (PKR)', width: CONTENT_W * 0.24, align: 'right' },
-  ];
-  writer.drawTableHeader(cols, 7.5, 16);
-
-  const summaryRows = [
-    ['Rental Income Received', 'Inflow', fmtPKRZero(macro.totalRentalIncomeReceived)],
-    ['Other Receipts / Non-Rental Income', 'Inflow', fmtPKRZero(macro.totalOtherReceipts)],
-    ['Total Funds Available (Rental + Other)', 'Gross Inflow', fmtPKRZero(macro.totalAmountAvailable)],
-    ['General Expenses', 'Expense', fmtPKRZero(macro.generalExpenses)],
-    ['Property Own Expenses', 'Expense', fmtPKRZero(macro.propertyOwnExpenses)],
-    ['Unit Expenses', 'Expense', fmtPKRZero(macro.unitExpenses)],
-    ['Total Net Business Expenses', 'Total Outflow', fmtPKRZero(macro.totalNetExpenses)],
-    ['Closing Available Balance (Net Position)', 'Net Surplus / Deficit', fmtPKRZero(macro.closingAvailableBalance)],
-    ['Rental Segment Net (Income - Expense)', `${fmtPKRZero(rentalFinancial.income)} - ${fmtPKRZero(rentalFinancial.expense)}`, fmtPKRZero(rentalFinancial.net)],
-    ['40-AB Segment Net (Input - Expense)', `${fmtPKRZero(financial40AB.income)} - ${fmtPKRZero(financial40AB.expense)}`, fmtPKRZero(financial40AB.net)],
-    ['Other Segment Net (Input - Expense)', `${fmtPKRZero(otherFinancial.income)} - ${fmtPKRZero(otherFinancial.expense)}`, fmtPKRZero(otherFinancial.net)],
+    { label: '', width: CONTENT_W * 0.65, align: 'left', wrap: true },
+    { label: '', width: CONTENT_W * 0.35, align: 'right' },
   ];
 
-  summaryRows.forEach((row, idx) => {
-    const isHighlight = idx === 2 || idx === 6 || idx === 7;
-    writer.drawTableRow(cols, row, {
-      fontSize: 7.5,
-      bold: isHighlight,
-      fillColor: isHighlight ? COLORS.totalBg : idx % 2 === 1 ? COLORS.zebra : null,
-      repeatHeader: () => writer.drawTableHeader(cols, 7.5, 16),
-    });
+  // Income block
+  writer.drawTableRow(
+    [{ label: 'H', width: CONTENT_W, align: 'center' }],
+    [incomeHeader],
+    { fontSize: 10, minHeight: 22, bold: true, fillColor: COLORS.incomeHdr }
+  );
+  writer.drawTableRow(
+    cols,
+    [`${incomeTitle} (${incomeSub})`, fmtPKRZero(incomeVal)],
+    { fontSize: 8.2, minHeight: 24 }
+  );
+  writer.drawTableRow(
+    [{ label: 'L', width: CONTENT_W * 0.65, align: 'center' }, { label: 'R', width: CONTENT_W * 0.35, align: 'right' }],
+    [incomeTotalLabel, fmtPKRZero(incomeVal)],
+    { fontSize: 8.8, minHeight: 20, bold: true, fillColor: COLORS.incomeHdr }
+  );
+  writer.drawTableRow(
+    [{ label: 'L', width: CONTENT_W * 0.65, align: 'center' }, { label: 'R', width: CONTENT_W * 0.35, align: 'right' }],
+    ['TOTAL AMOUNT AVAILABLE', fmtPKRZero(incomeVal)],
+    { fontSize: 9, minHeight: 20, bold: true, fillColor: rgb(0.941, 0.992, 0.957) }
+  );
+
+  writer.y -= 18;
+
+  // Expenses block
+  writer.drawTableRow(
+    [{ label: 'H', width: CONTENT_W, align: 'center' }],
+    [expenseHeader],
+    { fontSize: 10, minHeight: 22, bold: true, fillColor: COLORS.expenseHdr }
+  );
+  writer.drawTableRow(
+    cols,
+    [`${expenseTitle} (${expenseSub})`, fmtNum(expenseVal, 0)],
+    { fontSize: 8.2, minHeight: 24 }
+  );
+  writer.drawTableRow(
+    [{ label: 'L', width: CONTENT_W * 0.65, align: 'center' }, { label: 'R', width: CONTENT_W * 0.35, align: 'right' }],
+    [expenseTotalLabel, fmtNum(expenseVal, 0)],
+    { fontSize: 8.8, minHeight: 20, bold: true, fillColor: COLORS.expenseHdr }
+  );
+
+  writer.y -= 18;
+
+  // Net position box
+  writer.drawTableRow(
+    [{ label: 'L', width: CONTENT_W * 0.65, align: 'center', wrap: true }, { label: 'R', width: CONTENT_W * 0.35, align: 'right' }],
+    [`${netLabel} (${data.dayDateString || data.asOfDate || subtitle})`, fmtPKRZero(netVal)],
+    { fontSize: 10.5, minHeight: 32, bold: true }
+  );
+
+  writer.drawSignOffBlock(data);
+};
+
+const drawSummarySection = (writer, data) => {
+  const { rentalFinancial = {}, financial40AB = {}, otherFinancial = {} } = data;
+  const monthLabel = data.monthNameYear || data.periodName || '';
+
+  // Page 1: Rental Financial (already on initial page — redraw banner header cleanly)
+  writer.page.drawText(fitText(writer.bold, 'Rental Financial', 10, CONTENT_W), {
+    x: MARGIN_X + (CONTENT_W - writer.bold.widthOfTextAtSize('Rental Financial', 10)) / 2,
+    y: PAGE_H - 68,
+    size: 10,
+    font: writer.bold,
+    color: COLORS.text,
+  });
+  drawFinancialSummaryPage(writer, data, {
+    subtitle: 'Rental Financial',
+    incomeHeader: 'RENTAL INCOME',
+    incomeTitle: `Rent Received In ${monthLabel}`,
+    incomeSub: 'Includes All Rent Received From Properties & Units',
+    incomeTotalLabel: 'TOTAL RENTAL INCOME',
+    incomeVal: rentalFinancial.income,
+    expenseHeader: 'RENTAL EXPENSES',
+    expenseTitle: `Rental Expenses In ${monthLabel}`,
+    expenseSub: 'All Property Maintenance, Plazas & Unit Rental Payments',
+    expenseTotalLabel: 'TOTAL RENTAL EXPENSES',
+    expenseVal: rentalFinancial.expense,
+    netLabel: 'Net Rental Position',
+    netVal: rentalFinancial.net,
   });
 
-  writer.y -= 8;
-  writer.ensureSpace(24);
-  const sigText = `Data Entry: ${safeText(data.dataEnteredByName || '-')}   |   Checked By: ${safeText(data.checkedByName || '-')}   |   Prepared By: ${safeText(data.preparedByName || '-')}`;
-  writer.page.drawText(fitText(writer.font, sigText, 7, CONTENT_W), {
-    x: MARGIN_X,
-    y: writer.y,
-    size: 7,
-    font: writer.font,
-    color: COLORS.muted,
+  // Page 2: 40-AB Financial
+  writer.addPage('40-AB Financial');
+  drawFinancialSummaryPage(writer, data, {
+    subtitle: '40-AB Financial',
+    incomeHeader: '40-AB INCOME',
+    incomeTitle: `40-AB Income In ${monthLabel}`,
+    incomeSub: 'Shops G1-G6, Security, Partner Receipts',
+    incomeTotalLabel: 'TOTAL 40-AB INCOME',
+    incomeVal: financial40AB.income,
+    expenseHeader: '40-AB EXPENSES',
+    expenseTitle: `40-AB Expenses In ${monthLabel}`,
+    expenseSub: '40-AB Site Operations, Maintenance & Repairs',
+    expenseTotalLabel: 'TOTAL 40-AB EXPENSES',
+    expenseVal: financial40AB.expense,
+    netLabel: 'Net 40-AB Position',
+    netVal: financial40AB.net,
   });
-  writer.y -= 14;
+
+  // Page 3: Other Financial
+  writer.addPage('Other Financial');
+  drawFinancialSummaryPage(writer, data, {
+    subtitle: 'Other Financial',
+    incomeHeader: 'OTHER INCOME',
+    incomeTitle: `Other Receipts / Inputs In ${monthLabel}`,
+    incomeSub: 'Cash Returned, Re-payments, Vendor / Employee Refunds, Other Inflows',
+    incomeTotalLabel: 'TOTAL OTHER INCOME',
+    incomeVal: otherFinancial.income,
+    expenseHeader: 'OTHER EXPENSES',
+    expenseTitle: `Other Expenses In ${monthLabel}`,
+    expenseSub: 'General, Administrative, Office & Non-Rental Payments',
+    expenseTotalLabel: 'TOTAL OTHER EXPENSES',
+    expenseVal: otherFinancial.expense,
+    netLabel: 'Net Other Position',
+    netVal: otherFinancial.net,
+  });
+
+  writer.addPage('Opening & Closing Balance Detail');
 };
 
 const drawLiquidityMatrixSection = (writer, data) => {
@@ -416,7 +627,7 @@ const drawLiquidityMatrixSection = (writer, data) => {
   writer.drawTableRow(
     cols,
     [
-      'GRAND TOTAL',
+      'TOTAL',
       fmtPKRZero(t.openingBalance),
       fmtPKRZero(t.rentalIncome),
       fmtPKRZero((Number(t.otherInput) || 0) + (Number(t.input40AB) || 0)),
@@ -425,17 +636,17 @@ const drawLiquidityMatrixSection = (writer, data) => {
       fmtPKRZero(t.totalOutput),
       fmtPKRZero(t.closingBalance),
     ],
-    { fontSize: 6.5, bold: true, fillColor: COLORS.totalBg, repeatHeader: drawHeader }
+    { fontSize: 6.5, bold: true, fillColor: COLORS.yellowHighlight, repeatHeader: drawHeader }
   );
-  writer.y -= 10;
+  writer.drawSignOffBlock(data);
 };
 
 const drawTenancySection = (writer, data) => {
   const tenancy = data.page3Tenancy || { plazas: [], totals: {} };
   if (!tenancy.plazas?.length) return;
 
-  writer.addPage('Tenancy Register');
-  writer.drawSectionTitle('3. PLAZA-WISE RENTAL INCOME & TENANCY REGISTER', `${tenancy.currentMonthLabel || data.periodName}`);
+  writer.addPage('', { showBanner: false });
+  writer.drawCenteredHeading('Pixx Technologies', `Rental Income Summary — ${tenancy.currentMonthLabel || data.periodName}`);
 
   const cols = [
     { label: 'Unit / Tenant', width: 138, align: 'left', wrap: true },
@@ -504,8 +715,8 @@ const drawMasterJournalSection = (writer, data) => {
   const sections = data.masterJournal?.sections || [];
   if (!sections.length) return;
 
-  writer.addPage('Master Journal');
-  writer.drawSectionTitle('4. MASTER TRANSACTION JOURNAL');
+  writer.addPage('', { showBanner: false });
+  writer.drawCenteredHeading('Pixx Technologies', 'All Transactions');
 
   const cols = [
     { label: 'Date', width: 46, align: 'left' },
@@ -545,8 +756,8 @@ const drawHeadWiseExpensesSection = (writer, data) => {
   const headWise = data.headWiseReport || { groups: [], grandTotal: 0 };
   if (!headWise.groups?.length) return;
 
-  writer.addPage('Head-Wise Expenses');
-  writer.drawSectionTitle('5. HEAD-WISE EXPENSES SUMMARY', `Total: Rs. ${fmtPKRZero(headWise.grandTotal)}`);
+  writer.addPage('', { showBanner: false });
+  writer.drawCenteredHeading('Pixx Technologies', `Head Wise Expenses Summary — Total: Rs. ${fmtPKRZero(headWise.grandTotal)}`);
 
   const cols = [
     { label: 'Expense Head / Sub-Head', width: CONTENT_W * 0.62, align: 'left', wrap: true },
@@ -643,10 +854,11 @@ const drawAccountStatementsSection = async (doc, writer, data) => {
   ];
 
   for (const acc of statements) {
-    writer.addPage(acc.bankOrCashTitle || 'Account Statement');
-    writer.drawSectionTitle(
-      `${acc.bankOrCashTitle || 'Account'} ${acc.accountSubtitle ? `(${acc.accountSubtitle})` : ''}`,
-      acc.accountNumber ? `A/C: ${acc.accountNumber}` : ''
+    writer.addPage('', { showBanner: false });
+    writer.drawCenteredHeading(
+      `${acc.bankOrCashTitle || 'Account'}`,
+      `${acc.accountSubtitle || ''}${acc.accountNumber ? ` • Account Number # ${acc.accountNumber}` : ''}`,
+      COLORS.rose
     );
     const drawHeader = () => writer.drawTableHeader(cols, 6.3, 16);
     drawHeader();
