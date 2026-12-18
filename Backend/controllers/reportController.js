@@ -8,6 +8,7 @@ import {
   getAccountRunningLedger,
   getHeadWiseExpenseReport,
   getTransactionsFiltered,
+  getLivePendingEntries,
   resolveTransactionAccountDisplay,
   round2,
 } from '../services/ledgerService.js';
@@ -228,6 +229,32 @@ export const getMonthlyFinancialSummary = async (req, res) => {
     }).lean();
     const totalTransfers = round2(transferTxns.reduce((sum, t) => sum + t.amount, 0));
 
+    reportStage = 'load pending unverified submissions';
+    const pendingRaw = await getLivePendingEntries({ startDate, endDate });
+    const unverifiedEntries = pendingRaw.map((tx) => {
+      const display = resolveTransactionAccountDisplay(tx);
+      return {
+        _id: tx._id,
+        date: tx.date,
+        voucherNo: tx.voucherNo || '-',
+        detail: tx.detail || '-',
+        categoryLabel: tx.reportCategory || 'Payments',
+        headName: display.head || tx.categoryId?.name || 'General',
+        drAccount: display.dr || tx.drAccountId?.name || '-',
+        crAccount: display.cr || tx.crAccountId?.name || '-',
+        amount: round2(tx.amount || 0),
+        submittedByName: tx.submittedByName || tx.createdBy?.name || 'System',
+        pendingStatus: tx.pendingStatus || 'PENDING_VERIFICATION',
+        status: 'UNVERIFIED',
+        isPendingVerification: true,
+      };
+    });
+    const unverifiedSummary = {
+      count: unverifiedEntries.length,
+      totalAmount: round2(unverifiedEntries.reduce((sum, item) => sum + (item.amount || 0), 0)),
+      entries: unverifiedEntries,
+    };
+
     return res.status(200).json({
       success: true, period: periodString,
       accountMatrix: { accounts: accountSummary, bankRows, cashRows, suspenseRows, grandTotal, totalBankBalance, totalCashBalance, totalSuspenseBalance, grandClosingBalance },
@@ -240,6 +267,7 @@ export const getMonthlyFinancialSummary = async (req, res) => {
         mainHeads: expenseReport.mainHeads.filter((head) => head.totalSpent > 0),
       },
       financialPosition: { totalRentalIncome: grandTotalRentalReceived, totalOtherIncome, totalIncome, totalExpenses, netSurplusDeficit, totalTransfers, grandClosingBalance },
+      unverifiedSummary,
     });
   } catch (error) {
     console.error(`[Monthly Financial Summary Error: ${reportStage}]:`, error);
@@ -263,7 +291,7 @@ export const getAccountLedgerReport = async (req, res) => {
     const { accountId } = req.params;
     const { startDate, endDate, periodString } = parseDateFilters(req.query);
 
-    const ledger = await getAccountRunningLedger(accountId, startDate, endDate);
+    const ledger = await getAccountRunningLedger(accountId, startDate, endDate, { includePending: true });
 
     return res.status(200).json({
       success: true,
@@ -273,6 +301,7 @@ export const getAccountLedgerReport = async (req, res) => {
       totalDebits: ledger.totalDebits,
       totalCredits: ledger.totalCredits,
       closingBalance: ledger.closingBalance,
+      pendingEntryCount: ledger.pendingEntryCount || 0,
       entries: ledger.entries,
       reconciliation: {
         ledgerClosingBalance: ledger.closingBalance,
@@ -520,17 +549,20 @@ export const exportExcel = async (req, res) => {
 
     // ── Account Ledger ──────────────────────────────────────────────────────
     if (type === 'account-ledger' && accountId) {
-      const ledger = await getAccountRunningLedger(accountId, startDate, endDate);
+      const ledger = await getAccountRunningLedger(accountId, startDate, endDate, { includePending: true });
       const acc = ledger.account;
       filename = `Pixx_Ledger_${acc.name.replace(/\s+/g, '_')}_${periodString}.xlsx`;
 
       const headerRows = [
         ['PIXX TECHNOLOGIES — ACCOUNT LEDGER STATEMENT'],
-        [`Account: ${acc.name}`, '', '', `Type: ${acc.type}`, '', '', `Period: ${periodString}`],
-        [`Account No: ${acc.accountNumber || 'N/A'}`, '', '', `Opening Balance: Rs. ${ledger.previousBalance.toLocaleString()}`, '', '', `Generated: ${fmtDate(new Date())}`],
+        [`Account: ${acc.name}`, '', '', `Type: ${acc.type}`, '', '', `Period: ${periodString}`, ''],
+        [`Account No: ${acc.accountNumber || 'N/A'}`, '', '', `Opening Balance: Rs. ${ledger.previousBalance.toLocaleString()}`, '', '', `Generated: ${fmtDate(new Date())}`, ''],
+        ...(ledger.pendingEntryCount
+          ? [[`${ledger.pendingEntryCount} unverified submission(s) are included for review and excluded from official balances.`]]
+          : []),
         [],
-        ['Date', 'V.N', 'Description', 'Category', 'Contra Account', 'Debit (Rs.)', 'Credit (Rs.)', 'Balance (Rs.)'],
-        ['', '', 'OPENING BALANCE B/F', '', '', '', '', ledger.previousBalance],
+        ['Date', 'V.N', 'Description', 'Category', 'Contra Account', 'Debit (Rs.)', 'Credit (Rs.)', 'Balance (Rs.)', 'Status'],
+        ['', '', 'OPENING BALANCE B/F', '', '', '', '', ledger.previousBalance, 'B/F'],
       ];
 
       const dataRows = ledger.entries.map((e) => [
@@ -542,18 +574,19 @@ export const exportExcel = async (req, res) => {
         e.drAmount > 0 ? e.drAmount : '',
         e.crAmount > 0 ? e.crAmount : '',
         e.runningBalance,
+        e.isPendingVerification ? 'UNVERIFIED' : (e.status || ''),
       ]);
 
       const footerRows = [
         [],
-        ['', '', 'PERIOD TOTALS', '', '', ledger.totalDebits, ledger.totalCredits, ledger.closingBalance],
-        ['', '', 'CLOSING BALANCE C/F', '', '', '', '', ledger.closingBalance],
+        ['', '', 'PERIOD TOTALS (POSTED)', '', '', ledger.totalDebits, ledger.totalCredits, ledger.closingBalance, ''],
+        ['', '', 'CLOSING BALANCE C/F', '', '', '', '', ledger.closingBalance, 'C/F'],
       ];
 
       sheets.push({
         name: 'Account Ledger',
         data: [...headerRows, ...dataRows, ...footerRows],
-        colWidths: [14, 10, 40, 22, 28, 16, 16, 18],
+        colWidths: [14, 12, 40, 22, 28, 16, 16, 18, 14],
       });
     }
 
@@ -815,7 +848,7 @@ export const exportCSV = async (req, res) => {
     console.log(`[EXPORT AUDIT] CSV/${type} by ${req.user?.name} at ${new Date().toISOString()} | period=${periodString}`);
 
     if (type === 'account-ledger' && accountId) {
-      const ledger = await getAccountRunningLedger(accountId, startDate, endDate);
+      const ledger = await getAccountRunningLedger(accountId, startDate, endDate, { includePending: true });
       const openingRow = {
         Date: '',
         'V.N': '',

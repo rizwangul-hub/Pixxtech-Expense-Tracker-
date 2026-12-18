@@ -15,6 +15,7 @@ import {
   getMonthlyOpeningClosingMatrix,
   getHeadWiseExpenseReport,
   getAccountRunningLedger,
+  getLivePendingEntries,
   resolveTransactionAccountDisplay,
   buildHeadWiseReportItems,
   round2,
@@ -363,22 +364,25 @@ export const generateMonthlyFundsReport = async (monthYear) => {
   macro.otherFinancial = otherFinancial;
 
   // 3. Fetch Master Transactions for Journal (Pages 4 & 5)
-  const rawTransactions = await Transaction.find({
-    date: { $gte: startDate, $lte: endDate },
-    $nor: [{ status: /^REVERSED$/i }, { status: /^VOID$/i }],
-  })
-    .populate({
-      path: 'categoryId',
-      select: 'name type isRentalHead parentCategoryId isMainHead',
-      populate: { path: 'parentCategoryId', select: 'name' },
+  const [rawTransactions, pendingJournalEntries] = await Promise.all([
+    Transaction.find({
+      date: { $gte: startDate, $lte: endDate },
+      $nor: [{ status: /^REVERSED$/i }, { status: /^VOID$/i }],
     })
-    .populate('drAccountId', 'name type')
-    .populate('crAccountId', 'name type')
-    .populate('propertyId', 'plazaName units')
-    .lean();
+      .populate({
+        path: 'categoryId',
+        select: 'name type isRentalHead parentCategoryId isMainHead',
+        populate: { path: 'parentCategoryId', select: 'name' },
+      })
+      .populate('drAccountId', 'name type')
+      .populate('crAccountId', 'name type')
+      .populate('propertyId', 'plazaName units')
+      .lean(),
+    getLivePendingEntries({ startDate, endDate }),
+  ]);
 
   const activeMonthCode = `${String(month).padStart(2, '0')}-${String(year).slice(-2)}`;
-  const transactions = sortTransactionsByVoucher(rawTransactions, activeMonthCode);
+  const transactions = sortTransactionsByVoucher([...rawTransactions, ...pendingJournalEntries], activeMonthCode);
 
   const masterJournalList = transactions.map(tx => {
     const { dr, cr, head } = resolveTransactionAccountDisplay(tx);
@@ -392,6 +396,8 @@ export const generateMonthlyFundsReport = async (monthYear) => {
       dr,
       cr,
       amount: round2(tx.amount),
+      isPendingVerification: Boolean(tx.isPendingVerification),
+      statusLabel: tx.isPendingVerification ? 'UNVERIFIED' : (tx.status || ''),
       expenseClassification: tx.expenseClassification
         || (tx.unitId ? 'UNIT_EXPENSE' : tx.propertyId ? 'PROPERTY_OWN_EXPENSE' : 'GENERAL_EXPENSE'),
     };
@@ -399,6 +405,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
 
   const masterJournal = {
     sections: buildMasterJournalSections(masterJournalList),
+    pendingCount: pendingJournalEntries.length,
   };
 
   // 4. Fetch Head-Wise Expenses (Pages 6, 7 & 8)
@@ -488,7 +495,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
 
   const accountStatements = [];
   for (const acc of liquidityAccounts) {
-    const statement = await getAccountRunningLedger(acc._id, startDate, endDate);
+    const statement = await getAccountRunningLedger(acc._id, startDate, endDate, { includePending: true });
     const isCash = acc.type === 'CASH';
 
     const { title: bankOrCashTitle, subtitle: accountSubtitle } =
@@ -506,6 +513,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
         credit: amounts.credit,
         balance: e.runningBalance,
         isNeg: e.runningBalance < 0,
+        isPendingVerification: Boolean(e.isPendingVerification),
       };
     });
 
@@ -596,6 +604,7 @@ export const generateMonthlyFundsReport = async (monthYear) => {
       totalCr: statement.totalDebits,
       closingBalance: statement.closingBalance,
       isClosingNeg: statement.closingBalance < 0,
+      pendingEntryCount: statement.pendingEntryCount || 0,
       attachedImages,
       attachedPdfs,
     });

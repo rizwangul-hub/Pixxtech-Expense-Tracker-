@@ -5,7 +5,7 @@ import Category from '../models/Category.js';
 import Property from '../models/Property.js';
 import PendingEntry from '../models/PendingEntry.js';
 import MonthlyReport from '../models/MonthlyReport.js';
-import { round2, resolveTransactionAccountDisplay } from '../services/ledgerService.js';
+import { round2, resolveTransactionAccountDisplay, getLivePendingEntries } from '../services/ledgerService.js';
 import { getLiquidityLedgerAmounts } from '../services/ledgerPresentation.js';
 import { getOrCreateCanonicalHead, provisionStandardCategories } from '../services/expenseClassificationService.js';
 import { calculateLiveAccountBalances } from '../services/accountBalance.js';
@@ -567,11 +567,12 @@ export const getAccountLedger = async (req, res) => {
       txQuery.date = { $lte: periodEnd };
     }
 
+    let searchRegex = null;
     if (search && search.trim()) {
-      const sRegex = new RegExp(search.trim(), 'i');
+      searchRegex = new RegExp(search.trim(), 'i');
       txQuery.$and = txQuery.$and || [];
       txQuery.$and.push({
-        $or: [{ voucherNo: sRegex }, { detail: sRegex }],
+        $or: [{ voucherNo: searchRegex }, { detail: searchRegex }],
       });
     }
 
@@ -600,7 +601,7 @@ export const getAccountLedger = async (req, res) => {
     let totalMoneyIn = 0;   // credit (inflows) for liquidity; debit (money-in) for others
     let totalMoneyOut = 0;  // debit (outflows) for liquidity; credit (money-out) for others
 
-    const ledgerEntries = transactions.map((tx) => {
+    const postedEntries = transactions.map((tx) => {
       let debit, credit, balanceChange;
 
       if (isLiquidityAccount) {
@@ -626,6 +627,7 @@ export const getAccountLedger = async (req, res) => {
       return {
         _id: tx._id,
         date: tx.date,
+        createdAt: tx.createdAt,
         voucherNo: tx.voucherNo,
         detail: tx.detail,
         transactionType: tx.transactionType,
@@ -636,6 +638,7 @@ export const getAccountLedger = async (req, res) => {
         credit: round2(credit),
         balance: round2(runningBalance),
         status: tx.status,
+        isPendingVerification: false,
         originalAmount: null,
       };
     });
@@ -647,13 +650,76 @@ export const getAccountLedger = async (req, res) => {
       account.currentBalance = round2(runningBalance);
     }
 
+    // Merge live unverified PendingEntry submissions for review (excluded from official totals & balances)
+    const pendingList = await getLivePendingEntries({
+      accountId: id,
+      startDate: periodStart,
+      endDate: periodEnd,
+      searchRegex,
+    });
+
+    let ledgerEntries = postedEntries;
+    if (pendingList.length > 0) {
+      const pendingRows = pendingList.map((tx) => {
+        let debit = 0;
+        let credit = 0;
+        if (isLiquidityAccount) {
+          const amounts = getLiquidityLedgerAmounts(tx, id);
+          debit = amounts.debit;
+          credit = amounts.credit;
+        } else {
+          const isDr = tx.drAccountId?._id?.toString() === id.toString();
+          const isCr = tx.crAccountId?._id?.toString() === id.toString();
+          debit = isDr ? tx.amount : 0;
+          credit = isCr ? tx.amount : 0;
+        }
+        const display = resolveTransactionAccountDisplay(tx);
+        return {
+          _id: tx._id,
+          date: tx.date,
+          createdAt: tx.createdAt,
+          voucherNo: tx.voucherNo,
+          detail: tx.detail,
+          transactionType: tx.transactionType,
+          drAccount: display.dr || tx.drAccountId?.name || 'Account',
+          crAccount: display.cr || tx.crAccountId?.name || 'Account',
+          categoryName: tx.categoryId?.name || display.head || 'General',
+          debit: round2(debit),
+          credit: round2(credit),
+          balance: round2(runningBalance),
+          status: 'UNVERIFIED',
+          pendingStatus: tx.pendingStatus,
+          isPendingVerification: true,
+          originalAmount: null,
+        };
+      });
+
+      ledgerEntries = [...postedEntries, ...pendingRows].sort((a, b) => {
+        const dDiff = new Date(a.date || 0) - new Date(b.date || 0);
+        if (dDiff !== 0) return dDiff;
+        const cDiff = new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+        if (cDiff !== 0) return cDiff;
+        return String(a._id).localeCompare(String(b._id));
+      });
+
+      let officialBalance = openingBalance;
+      for (const entry of ledgerEntries) {
+        if (entry.isPendingVerification) {
+          entry.balance = round2(officialBalance);
+        } else {
+          officialBalance = Number(entry.balance);
+        }
+      }
+    }
+
     const summary = {
       openingBalance: round2(openingBalance),
       totalMoneyIn: round2(totalMoneyIn),
       totalMoneyOut: round2(totalMoneyOut),
       closingBalance: round2(runningBalance),
       currentBalance: round2(account.currentBalance),
-      transactionCount: ledgerEntries.length,
+      transactionCount: postedEntries.length,
+      pendingEntryCount: pendingList.length,
       filteredPeriod: month || 'ALL',
     };
 

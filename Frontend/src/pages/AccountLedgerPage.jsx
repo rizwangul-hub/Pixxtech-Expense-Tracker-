@@ -373,11 +373,16 @@ export function AccountLedgerPage({
 
       {/* Filter and Search Bar for Ledger */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-xs text-slate-400 flex items-center gap-2">
+        <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
           <span className="font-bold text-white">
             {filteredEntries.length}
           </span>{' '}
           voucher ledger lines in {selectedMonth === 'ALL' ? 'all history' : selectedMonth}
+          {summary?.pendingEntryCount > 0 && (
+            <span className="px-2 py-0.5 rounded bg-amber-950/80 border border-amber-700/60 text-amber-300 text-[10px] font-bold">
+              Includes {summary.pendingEntryCount} UNVERIFIED (excluded from official balances)
+            </span>
+          )}
         </div>
 
         <div className="relative w-full sm:w-72">
@@ -453,7 +458,7 @@ export function AccountLedgerPage({
                   return (
                     <tr
                       key={row._id}
-                      className="hover:bg-slate-800/40 transition"
+                      className={row.isPendingVerification ? 'bg-amber-950/25 hover:bg-amber-950/40 transition' : 'hover:bg-slate-800/40 transition'}
                     >
                       {/* Date */}
                       <td className="py-2.5 px-3.5 whitespace-nowrap text-slate-400">
@@ -509,10 +514,16 @@ export function AccountLedgerPage({
                       </td>
 
                       {/* Status */}
-                      <td className="py-2.5 px-3.5 text-center font-sans">
-                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/40">
-                          {row.status || 'VERIFIED'}
-                        </span>
+                      <td className="py-2.5 px-3.5 text-center font-sans whitespace-nowrap">
+                        {row.isPendingVerification ? (
+                          <span className="text-[10px] font-black text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-600/60">
+                            UNVERIFIED
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/40">
+                            {row.status || 'VERIFIED'}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );

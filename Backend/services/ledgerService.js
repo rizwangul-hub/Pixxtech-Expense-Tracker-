@@ -504,7 +504,7 @@ export const getAccountRunningLedger = async (accountId, startDate = null, endDa
   let totalDebits = 0;
   let totalCredits = 0;
 
-  const entries = transactions.map((tx) => {
+  const postedEntries = transactions.map((tx) => {
     const isDr = tx.drAccountId?._id?.toString() === accountId.toString();
     const isCr = tx.crAccountId?._id?.toString() === accountId.toString();
 
@@ -540,6 +540,7 @@ export const getAccountRunningLedger = async (accountId, startDate = null, endDa
     return {
       _id: tx._id,
       date: tx.date,
+      createdAt: tx.createdAt,
       voucherNo: tx.voucherNo,
       detail: tx.detail,
       category: tx.categoryId?.name || 'Uncategorized',
@@ -550,8 +551,82 @@ export const getAccountRunningLedger = async (accountId, startDate = null, endDa
       runningBalance: currentRunning,
       status: tx.status,
       checkedBy: tx.checkedBy,
+      isPendingVerification: false,
     };
   });
+
+  let entries = postedEntries;
+  let pendingEntryCount = 0;
+
+  if (options.includePending) {
+    const pendingList = await getLivePendingEntries({
+      accountId,
+      startDate: start,
+      endDate: end,
+      maxRows: options.maxRows,
+      maxTimeMS: options.maxTimeMS,
+    });
+    pendingEntryCount = pendingList.length;
+
+    if (pendingList.length > 0) {
+      const pendingRows = pendingList.map((tx) => {
+        const isDr = tx.drAccountId?._id?.toString() === accountId.toString();
+        const isCr = tx.crAccountId?._id?.toString() === accountId.toString();
+        const drAmount = isDr ? round2(tx.amount) : 0;
+        const crAmount = isCr ? round2(tx.amount) : 0;
+        const display = resolveTransactionAccountDisplay(tx);
+
+        let counterpartyAccount;
+        if (tx.transactionType === 'INCOME') {
+          counterpartyAccount = display.cr;
+        } else if (tx.transactionType === 'EXPENSE') {
+          counterpartyAccount = display.location
+            ? `${display.location} (${display.head})`
+            : display.head;
+        } else {
+          counterpartyAccount = isDr ? display.cr : display.dr;
+        }
+
+        return {
+          _id: tx._id,
+          date: tx.date,
+          createdAt: tx.createdAt,
+          voucherNo: tx.voucherNo,
+          detail: tx.detail,
+          category: tx.categoryId?.name || display.head || 'Uncategorized',
+          property: tx.propertyId?.plazaName || null,
+          counterpartyAccount,
+          drAmount,
+          crAmount,
+          runningBalance: currentRunning,
+          status: 'UNVERIFIED',
+          pendingStatus: tx.pendingStatus,
+          checkedBy: null,
+          isPendingVerification: true,
+        };
+      });
+
+      const merged = [...postedEntries, ...pendingRows].sort((a, b) => {
+        const dDiff = new Date(a.date || 0) - new Date(b.date || 0);
+        if (dDiff !== 0) return dDiff;
+        const cDiff = new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+        if (cDiff !== 0) return cDiff;
+        return String(a._id).localeCompare(String(b._id));
+      });
+
+      // Keep official runningBalance progression strictly on posted entries so unverified items never alter real balances
+      let officialBalance = previousBalance;
+      for (const item of merged) {
+        if (item.isPendingVerification) {
+          item.runningBalance = round2(officialBalance);
+        } else {
+          officialBalance = round2(officialBalance + (item.drAmount || 0) - (item.crAmount || 0));
+          item.runningBalance = officialBalance;
+        }
+      }
+      entries = merged;
+    }
+  }
 
   return {
     account: {
@@ -570,6 +645,7 @@ export const getAccountRunningLedger = async (accountId, startDate = null, endDa
     totalDebits: round2(totalDebits),
     totalCredits: round2(totalCredits),
     closingBalance: round2(currentRunning),
+    pendingEntryCount,
     entries,
   };
 };
@@ -1459,7 +1535,8 @@ const pendingEntryTypeToReportCategory = {
 export const toPendingTransactionForDisplay = (entry) => ({
   _id: entry._id,
   date: entry.date,
-  voucherNo: entry.voucherNo,
+  createdAt: entry.createdAt || entry.submittedAt || entry.date,
+  voucherNo: entry.voucherNo || (entry._id ? `PENDING-${String(entry._id).slice(-6)}` : ''),
   detail: entry.detail || entry.entryData?.detail || entry.entryData?.narration || entry.entryType,
   amount: entry.amount,
   transactionType: pendingEntryTypeToTransactionType[entry.entryType] || 'EXPENSE',
@@ -1477,15 +1554,93 @@ export const toPendingTransactionForDisplay = (entry) => ({
   propertyId: entry.propertyId,
   unitId: entry.unitId,
   tenantId: entry.tenantId,
+  rentMonth: entry.rentMonth || '',
   expenseClassification: entry.expenseClassification,
   reference: entry.referenceNumber || '',
-  createdBy: { name: entry.submittedByName || 'System' },
+  createdBy: { name: entry.submittedBy?.name || entry.submittedByName || 'System' },
+  submittedByName: entry.submittedBy?.name || entry.submittedByName || 'System',
   status: 'PENDING_VERIFICATION',
   pendingStatus: entry.status,
   isPendingVerification: true,
 });
 
-const buildPendingTransactionsQuery = (filters, transactionQuery) => {
+/**
+ * Query active unverified PendingEntry records (optionally scoped by date window, account, or search regex).
+ * Always reads live staging records so edits, deletions, and verifications reflect immediately.
+ */
+export const getLivePendingEntries = async ({
+  accountId = null,
+  startDate = null,
+  endDate = null,
+  searchRegex = null,
+  maxRows = null,
+  maxTimeMS = null,
+} = {}) => {
+  const query = { status: { $in: ['PENDING_VERIFICATION', 'EDITED'] } };
+  const andClauses = [];
+
+  if (accountId) {
+    andClauses.push({
+      $or: [
+        { drAccountId: accountId },
+        { crAccountId: accountId },
+        { receivingAccountId: accountId },
+      ],
+    });
+  }
+
+  if (startDate || endDate) {
+    query.date = {};
+    if (startDate) query.date.$gte = new Date(startDate);
+    if (endDate) query.date.$lte = new Date(endDate);
+  }
+
+  if (searchRegex) {
+    andClauses.push({
+      $or: [
+        { voucherNo: searchRegex },
+        { detail: searchRegex },
+        { referenceNumber: searchRegex },
+        { submittedByName: searchRegex },
+      ],
+    });
+  }
+
+  if (andClauses.length) query.$and = andClauses;
+
+  const q = PendingEntry.find(query)
+    .populate({
+      path: 'categoryId',
+      select: 'name type isRentalHead parentCategoryId isMainHead propertyId unitId',
+      populate: { path: 'parentCategoryId', select: 'name' },
+    })
+    .populate('propertyId', 'plazaName propertyName propertyCode units')
+    .populate('tenantId', 'tenantName fullName name')
+    .populate('drAccountId', 'name type')
+    .populate('crAccountId', 'name type')
+    .populate('receivingAccountId', 'name type')
+    .populate('submittedBy', 'name email role')
+    .sort({ date: 1, createdAt: 1, _id: 1 });
+
+  if (maxRows) q.limit(maxRows);
+  if (maxTimeMS) q.maxTimeMS(maxTimeMS);
+
+  const entries = await q.lean();
+  const mapped = entries.map((entry) => toPendingTransactionForDisplay(entry));
+  if (!accountId) return mapped;
+
+  // Guard against entries where receivingAccountId duplicates crAccountId (e.g. SALARY) without touching real Dr/Cr match
+  const accountIdStr = accountId.toString();
+  return mapped.filter(
+    (item) =>
+      item.drAccountId?._id?.toString() === accountIdStr ||
+      item.drAccountId?.toString() === accountIdStr ||
+      item.crAccountId?._id?.toString() === accountIdStr ||
+      item.crAccountId?.toString() === accountIdStr
+  );
+};
+
+export const buildPendingTransactionsQuery = (filters, transactionQuery) => {
   const { status, accountId, drAccountId, crAccountId } = filters;
   const pendingQuery = { status: { $in: ['PENDING_VERIFICATION', 'EDITED'] } };
   const clauses = [];
@@ -1536,6 +1691,8 @@ const buildPendingTransactionsQuery = (filters, transactionQuery) => {
   if (status && status !== 'ALL') {
     if (['PENDING_VERIFICATION', 'EDITED'].includes(status)) {
       pendingQuery.status = status;
+    } else if (['PENDING', 'UNVERIFIED'].includes(status)) {
+      pendingQuery.status = { $in: ['PENDING_VERIFICATION', 'EDITED'] };
     } else {
       pendingQuery.status = '__NO_PENDING_MATCH__';
     }

@@ -389,7 +389,7 @@ export function MonthlyReportPage({ currentUser }) {
   const am = data?.accountMatrix;
   const ri = data?.rentalIncomeSummary;
   const oi = data?.otherIncomeSummary;
-  const ex = data?.expenseSummary;
+  const us = data?.unverifiedSummary;
 
   return (
     <div className="space-y-6">
@@ -951,6 +951,61 @@ export function MonthlyReportPage({ currentUser }) {
               </div>
             </div>
           </div>
+
+          {/* ══ Section F: Live Unverified Entries (Awaiting Verification) ═══════ */}
+          {us?.count > 0 && (
+            <div className="bg-slate-900/60 border border-amber-700/60 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-amber-800/50 bg-amber-950/40 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle size={15} className="text-amber-400" />
+                  <h2 className="text-sm font-semibold text-amber-200">
+                    Unverified Entries Awaiting Verification ({us.count})
+                  </h2>
+                </div>
+                <span className="text-xs font-bold text-amber-300">
+                  Total Pending: {fmt(us.totalAmount)} (Excluded from official balances until verified)
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-slate-900/80 text-slate-400 uppercase text-[9px] border-b border-slate-800">
+                      <th className="px-3 py-2 text-left">Date</th>
+                      <th className="px-3 py-2 text-left">V.N</th>
+                      <th className="px-3 py-2 text-left">Detail</th>
+                      <th className="px-3 py-2 text-left">Category</th>
+                      <th className="px-3 py-2 text-left">Dr. Account</th>
+                      <th className="px-3 py-2 text-left">Cr. Account</th>
+                      <th className="px-3 py-2 text-center">Status</th>
+                      <th className="px-3 py-2 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {(us.entries || []).map((entry) => (
+                      <tr key={entry._id} className="bg-amber-950/15 hover:bg-amber-950/30 transition">
+                        <td className="px-3 py-2 text-slate-400 whitespace-nowrap font-mono">
+                          {entry.date ? new Date(entry.date).toLocaleDateString('en-GB') : '-'}
+                        </td>
+                        <td className="px-3 py-2 text-white font-mono font-bold whitespace-nowrap">{entry.voucherNo}</td>
+                        <td className="px-3 py-2 text-slate-200 max-w-xs truncate">{entry.detail}</td>
+                        <td className="px-3 py-2 text-slate-300 whitespace-nowrap">{entry.categoryLabel}</td>
+                        <td className="px-3 py-2 text-emerald-400 whitespace-nowrap">{entry.drAccount}</td>
+                        <td className="px-3 py-2 text-rose-400 whitespace-nowrap">{entry.crAccount}</td>
+                        <td className="px-3 py-2 text-center whitespace-nowrap">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-700/70 text-[9px] font-black">
+                            UNVERIFIED
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono font-bold text-amber-200 whitespace-nowrap">
+                          {fmt(entry.amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
 

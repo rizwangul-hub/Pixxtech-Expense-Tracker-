@@ -5,7 +5,9 @@ import {
   getLiquidityLedgerAmounts,
   getLiquidityStatementAmounts,
 } from '../services/ledgerPresentation.js';
-import { toPendingTransactionForDisplay } from '../services/ledgerService.js';
+import { toPendingTransactionForDisplay, buildPendingTransactionsQuery } from '../services/ledgerService.js';
+import { PDFDocument } from 'pdf-lib';
+import { generateMonthlyFundsReportFallback } from '../services/fundsReportPdfFallback.js';
 
 const bankAccountId = 'bank-account';
 
@@ -126,4 +128,100 @@ test('pending ledger display rows retain edited values and remain explicitly unv
   assert.equal(pending.pendingStatus, 'EDITED');
   assert.equal(pending.isPendingVerification, true);
   assert.equal(pending.reportCategory, 'Payments');
+});
+
+test('buildPendingTransactionsQuery supports PENDING/UNVERIFIED filters and excludes verified status', () => {
+  const pendingFilter = buildPendingTransactionsQuery({ status: 'PENDING' }, {});
+  assert.deepEqual(pendingFilter.status, { $in: ['PENDING_VERIFICATION', 'EDITED'] });
+
+  const unverifiedFilter = buildPendingTransactionsQuery({ status: 'UNVERIFIED' }, {});
+  assert.deepEqual(unverifiedFilter.status, { $in: ['PENDING_VERIFICATION', 'EDITED'] });
+
+  const verifiedFilter = buildPendingTransactionsQuery({ status: 'VERIFIED' }, {});
+  assert.equal(verifiedFilter.status, '__NO_PENDING_MATCH__');
+});
+
+test('salary pending display keeps clearing account as Dr so credit-from bank stays outflow', () => {
+  const salaryPending = toPendingTransactionForDisplay({
+    _id: 'pending-sal-1',
+    entryType: 'SALARY',
+    status: 'PENDING_VERIFICATION',
+    date: new Date('2026-12-10T07:00:00.000Z'),
+    voucherNo: '',
+    detail: 'December Salary - Test Staff',
+    amount: 45000,
+    drAccountId: { _id: 'clearing-1', name: 'Salary Expense Clearing' },
+    crAccountId: { _id: 'bank-1', name: 'UBL (Uraan Ventures)' },
+    receivingAccountId: { _id: 'bank-1', name: 'UBL (Uraan Ventures)' },
+    submittedByName: 'Sarfraz Khan',
+  });
+
+  assert.equal(salaryPending.drAccountId._id, 'clearing-1');
+  assert.equal(salaryPending.crAccountId._id, 'bank-1');
+  assert.equal(salaryPending.voucherNo, 'PENDING--sal-1');
+  assert.equal(salaryPending.isPendingVerification, true);
+});
+
+test('monthly funds PDF fallback renders unverified master journal and statement entries safely', async () => {
+  const buf = await generateMonthlyFundsReportFallback({
+    periodName: '2026-12',
+    monthNameYear: 'December-2026',
+    asOfDate: '31-December-2026',
+    generatedDate: '18-Dec-26',
+    reportStatus: 'DRAFT',
+    macro: {},
+    rentalFinancial: {},
+    financial40AB: {},
+    otherFinancial: {},
+    page2Matrix: { rows: [], totals: {} },
+    page3Tenancy: { plazas: [], totals: {} },
+    masterJournal: {
+      pendingCount: 1,
+      sections: [
+        {
+          category: 'Payments',
+          vouchers: [
+            {
+              date: '18-12-26',
+              vn: 'PT-009-12-26',
+              head: 'Office Maintenance',
+              dr: 'Office Maintenance',
+              cr: 'UBL (Uraan Ventures)',
+              amount: 12000,
+              detail: 'Unverified plumbing work',
+              isPendingVerification: true,
+            },
+          ],
+        },
+      ],
+    },
+    headWiseReport: { groups: [], grandTotal: 0 },
+    accountStatements: [
+      {
+        bankOrCashTitle: 'UBL',
+        accountSubtitle: 'Uraan Ventures',
+        accountNumber: '1234',
+        priorDate: '30-11-26',
+        openingBalance: 100000,
+        totalDr: 0,
+        totalCr: 0,
+        closingBalance: 100000,
+        pendingEntryCount: 1,
+        entries: [
+          {
+            date: '18-Dec-26',
+            vn: 'PT-009-12-26',
+            detail: 'Unverified plumbing work',
+            debit: 12000,
+            credit: 0,
+            balance: 100000,
+            isPendingVerification: true,
+          },
+        ],
+      },
+    ],
+  });
+
+  const doc = await PDFDocument.load(buf);
+  assert.ok(doc.getPageCount() >= 3);
 });

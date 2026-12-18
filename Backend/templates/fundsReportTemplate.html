@@ -103,6 +103,30 @@
     .font-mono { font-family: 'Consolas', 'Courier New', monospace; }
     .font-bold { font-weight: bold !important; }
     .negative { color: #b91c1c !important; }
+    .pending-row { background-color: #fffbeb !important; }
+    .unverified-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0.5px 4px;
+      font-size: 5.5pt;
+      font-weight: 800;
+      color: #92400e;
+      background-color: #fef3c7;
+      border: 1px solid #d97706;
+      border-radius: 2px;
+      text-transform: uppercase;
+      vertical-align: middle;
+    }
+    .pending-notice-bar {
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      color: #92400e;
+      font-size: 6.8pt;
+      font-weight: bold;
+      padding: 4px 8px;
+      margin-bottom: 6px;
+      border-radius: 3px;
+    }
 
     /* Highlights & Sections */
     .bg-income-hdr { background-color: #d9ead3; color: #274e13; font-weight: bold; }
@@ -766,6 +790,12 @@
       <div style="font-size: 9pt; font-weight: bold;">{{asOfDate}}</div>
     </div>
 
+    {{#if masterJournal.pendingCount}}
+      <div class="pending-notice-bar">
+        {{masterJournal.pendingCount}} unverified entry/entries awaiting verification are marked UNVERIFIED (excluded from official posted totals until verified).
+      </div>
+    {{/if}}
+
     <table style="font-size: 6.8pt;">
       <thead>
         <tr style="background: #f3f4f6;">
@@ -785,10 +815,10 @@
           <td colspan="8" style="font-size: 7.5pt;">{{this.category}}</td>
         </tr>
         {{#each this.vouchers}}
-        <tr>
+        <tr class="{{#if this.isPendingVerification}}pending-row{{/if}}">
           <td class="text-center font-mono">{{this.date}}</td>
           <td class="text-center font-mono font-bold">{{this.vn}}</td>
-          <td>{{this.detail}}</td>
+          <td>{{this.detail}}{{#if this.isPendingVerification}} <span class="unverified-badge">UNVERIFIED</span>{{/if}}</td>
           <td>{{this.head}}</td>
           <td class="text-center">{{this.category}}</td>
           <td style="font-size: 6.3pt; color: #047857;">{{this.dr}}</td>
@@ -862,6 +892,12 @@
       {{/if}}
     </div>
 
+    {{#if this.pendingEntryCount}}
+      <div class="pending-notice-bar">
+        {{this.pendingEntryCount}} unverified entry/entries awaiting verification are marked UNVERIFIED (excluded from official balances until verified).
+      </div>
+    {{/if}}
+
     {{#if this.isCashCustodian}}
       <!-- Cash Custodian Layout -->
       <table class="statement-table">
@@ -889,10 +925,10 @@
             <td class="text-right font-mono font-bold">{{formatPKR this.openingBalance}}</td>
           </tr>
           {{#each this.entries}}
-          <tr>
+          <tr class="{{#if this.isPendingVerification}}pending-row{{/if}}">
             <td class="text-center font-mono">{{this.date}}</td>
             <td class="text-center font-mono font-bold">{{this.vn}}</td>
-            <td>{{this.detail}}</td>
+            <td>{{this.detail}}{{#if this.isPendingVerification}} <span class="unverified-badge">UNVERIFIED</span>{{/if}}</td>
             <td style="font-size: 6.2pt;">{{this.drAccount}}</td>
             <td style="font-size: 6.2pt;">{{this.crAccount}}</td>
             <td class="text-right font-mono" style="color: #b91c1c;">{{#if this.debit}}{{formatInt this.debit}}{{else}}-{{/if}}</td>
@@ -931,9 +967,9 @@
             <td class="text-right font-mono font-bold">{{formatPKR this.openingBalance}}</td>
           </tr>
           {{#each this.entries}}
-          <tr>
+          <tr class="{{#if this.isPendingVerification}}pending-row{{/if}}">
             <td class="text-center font-mono">{{this.date}}</td>
-            <td>{{this.detail}}</td>
+            <td>{{this.detail}}{{#if this.isPendingVerification}} <span class="unverified-badge">UNVERIFIED</span>{{/if}}</td>
             <td class="text-right font-mono" style="color: #b91c1c;">{{#if this.debit}}{{formatPKR this.debit}}{{else}}-{{/if}}</td>
             <td class="text-right font-mono" style="color: #047857;">{{#if this.credit}}{{formatPKR this.credit}}{{else}}-{{/if}}</td>
             <td class="text-right font-mono font-bold">{{formatPKR this.balance}}</td>

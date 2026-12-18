@@ -75,6 +75,7 @@ export function TransactionsPage({ user }) {
   // Data State
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [pendingEntryCount, setPendingEntryCount] = useState(0);
   const [pagination, setPagination] = useState({ total: 0, pages: 1, page: 1, limit: 50 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -220,6 +221,7 @@ export function TransactionsPage({ user }) {
       if (res.success) {
         setTransactions(res.data?.transactions || []);
         setSummary(res.data?.summary || null);
+        setPendingEntryCount(res.data?.pendingEntryCount || 0);
         setPagination(res.data?.pagination || { total: 0, pages: 1, page: 1, limit });
       } else {
         setError(res.message || 'Failed to fetch transactions');
@@ -871,7 +873,7 @@ export function TransactionsPage({ user }) {
             <option value="ALL">All Statuses</option>
             <option value="POSTED">POSTED</option>
             <option value="VERIFIED">VERIFIED</option>
-            <option value="PENDING">PENDING</option>
+            <option value="PENDING">UNVERIFIED / PENDING</option>
             <option value="REVERSED">REVERSED</option>
           </select>
 
@@ -894,6 +896,12 @@ export function TransactionsPage({ user }) {
 
       {/* 4. Central Ledger Table (Exact Pixx 8 Columns) */}
       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        {pendingEntryCount > 0 && (
+          <div className="px-4 py-2.5 bg-amber-950/60 border-b border-amber-800/60 text-xs text-amber-200">
+            <strong>{pendingEntryCount} unverified {pendingEntryCount === 1 ? 'entry' : 'entries'}</strong>
+            {' '}shown as <strong>UNVERIFIED</strong> for review and excluded from official balances/totals until verified.
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-300">
             <thead className="bg-slate-950/80 border-b border-slate-800 text-[11px] font-mono text-slate-400 uppercase tracking-wider">
@@ -926,9 +934,11 @@ export function TransactionsPage({ user }) {
                 transactions.map((tx) => (
                   <tr
                     key={tx._id}
-                    className={`hover:bg-slate-800/30 transition-colors ${
-                      tx.status === 'REVERSED' ? 'opacity-40 line-through' : ''
-                    }`}
+                    className={`transition-colors ${
+                      tx.isPendingVerification
+                        ? 'bg-amber-950/25 hover:bg-amber-950/40'
+                        : 'hover:bg-slate-800/30'
+                    } ${tx.status === 'REVERSED' ? 'opacity-40 line-through' : ''}`}
                   >
                     {/* 1. Date */}
                     <td className="py-2.5 px-3.5 whitespace-nowrap font-mono text-slate-400">
@@ -1045,7 +1055,9 @@ export function TransactionsPage({ user }) {
                     <td className="py-2.5 px-3 text-center whitespace-nowrap">
                       <span
                         className={`inline-block text-[9px] font-mono px-1.5 py-0.5 rounded ${
-                          tx.status === 'VERIFIED'
+                          tx.isPendingVerification || tx.status === 'PENDING_VERIFICATION'
+                            ? 'bg-amber-950 text-amber-200 border border-amber-700/70 font-black'
+                            : tx.status === 'VERIFIED'
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             : tx.status === 'POSTED'
                             ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
@@ -1054,31 +1066,37 @@ export function TransactionsPage({ user }) {
                             : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                         }`}
                       >
-                        {tx.status}
+                        {tx.isPendingVerification ? 'UNVERIFIED' : tx.status}
                       </span>
                     </td>
 
                     {/* 10. Actions */}
                     <td className="py-2.5 px-3 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5">
-                        {userIsAdmin && tx.status !== 'REVERSED' && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditTransaction(tx)}
-                            className="p-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 transition text-xs font-semibold"
-                            title={`Direct Edit Transaction #${tx.voucherNo}`}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
+                        {tx.isPendingVerification ? (
+                          <span className="text-[9px] text-amber-300 font-sans">Awaiting verification</span>
+                        ) : (
+                          <>
+                            {userIsAdmin && tx.status !== 'REVERSED' && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditTransaction(tx)}
+                                className="p-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 transition text-xs font-semibold"
+                                title={`Direct Edit Transaction #${tx.voucherNo}`}
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openVoucherDetail(tx.voucherNo)}
+                              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                              title="View Voucher"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => openVoucherDetail(tx.voucherNo)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-                          title="View Voucher"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
                       </div>
                     </td>
                   </tr>

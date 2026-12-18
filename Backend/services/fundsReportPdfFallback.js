@@ -18,6 +18,7 @@ const COLORS = {
   muted: rgb(0.38, 0.43, 0.5),
   emerald: rgb(0.02, 0.47, 0.34),
   rose: rgb(0.72, 0.11, 0.11),
+  amberBg: rgb(0.996, 0.96, 0.85),
   white: rgb(1, 1, 1),
   totalBg: rgb(0.89, 0.92, 0.97),
 };
@@ -525,12 +526,13 @@ const drawMasterJournalSection = (writer, data) => {
       { fontSize: 7, bold: true, fillColor: COLORS.slateBg, repeatHeader: drawHeader }
     );
     (sec.vouchers || []).forEach((v, idx) => {
+      const detailLabel = v.isPendingVerification ? `${v.detail || ''} [UNVERIFIED]` : v.detail;
       writer.drawTableRow(
         cols,
-        [v.date, v.vn, v.head, v.dr, v.cr, fmtNum(v.amount), v.detail],
+        [v.date, v.vn, v.head, v.dr, v.cr, fmtNum(v.amount), detailLabel],
         {
           fontSize: 6,
-          fillColor: idx % 2 === 1 ? COLORS.zebra : null,
+          fillColor: v.isPendingVerification ? COLORS.amberBg : idx % 2 === 1 ? COLORS.zebra : null,
           repeatHeader: drawHeader,
         }
       );
@@ -656,10 +658,15 @@ const drawAccountStatementsSection = async (doc, writer, data) => {
     );
 
     (acc.entries || []).forEach((e, idx) => {
+      const detailLabel = e.isPendingVerification ? `${e.detail || ''} [UNVERIFIED]` : e.detail;
       writer.drawTableRow(
         cols,
-        [e.date, e.vn, e.detail, fmtNum(e.debit), fmtNum(e.credit), fmtPKRZero(e.balance)],
-        { fontSize: 6, fillColor: idx % 2 === 1 ? COLORS.zebra : null, repeatHeader: drawHeader }
+        [e.date, e.vn, detailLabel, fmtNum(e.debit), fmtNum(e.credit), fmtPKRZero(e.balance)],
+        {
+          fontSize: 6,
+          fillColor: e.isPendingVerification ? COLORS.amberBg : idx % 2 === 1 ? COLORS.zebra : null,
+          repeatHeader: drawHeader,
+        }
       );
     });
 

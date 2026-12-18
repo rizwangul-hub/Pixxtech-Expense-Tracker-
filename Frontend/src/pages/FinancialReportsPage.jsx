@@ -566,6 +566,12 @@ export function FinancialReportsPage({ currentUser }) {
 
           {/* Ledger Table */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+            {ledgerData?.pendingEntryCount > 0 && (
+              <div className="px-4 py-2 bg-amber-950/60 border-b border-amber-800/60 text-xs text-amber-200">
+                <strong>{ledgerData.pendingEntryCount} unverified {ledgerData.pendingEntryCount === 1 ? 'entry' : 'entries'}</strong>
+                {' '}shown for review (marked <strong>UNVERIFIED</strong>) and excluded from official totals and balances until verified.
+              </div>
+            )}
             <div className="p-3 border-b border-slate-800 flex items-center justify-between">
               <div className="text-xs text-slate-400">
                 Showing{' '}
@@ -598,6 +604,7 @@ export function FinancialReportsPage({ currentUser }) {
                     <th className="py-2.5 px-3 text-right">Debit (Inflow)</th>
                     <th className="py-2.5 px-3 text-right">Credit (Outflow)</th>
                     <th className="py-2.5 px-3 text-right">Running Balance</th>
+                    <th className="py-2.5 px-3 text-center">Status</th>
                     <th className="py-2.5 px-3 text-center">Action</th>
                   </tr>
                 </thead>
@@ -615,17 +622,18 @@ export function FinancialReportsPage({ currentUser }) {
                       <td className="py-2 px-3 text-right font-bold text-slate-200">
                         {formatPKR(ledgerData.openingBalance)}
                       </td>
+                      <td className="py-2 px-3 text-center text-slate-500">B/F</td>
                       <td className="py-2 px-3 text-center text-slate-500">—</td>
                     </tr>
                   )}
 
                   {ledgerLoading && !ledgerData?.entries?.length ? (
                     <tr>
-                      <td colSpan="9" className="py-12 text-center font-sans text-slate-400">—</td>
+                      <td colSpan="10" className="py-12 text-center font-sans text-slate-400">—</td>
                     </tr>
                   ) : !ledgerData?.entries?.length ? (
                     <tr>
-                      <td colSpan="9" className="py-12 text-center text-slate-500 font-sans">
+                      <td colSpan="10" className="py-12 text-center text-slate-500 font-sans">
                         No transactions recorded for this account in the selected period.
                       </td>
                     </tr>
@@ -641,7 +649,7 @@ export function FinancialReportsPage({ currentUser }) {
                         );
                       })
                       .map((row) => (
-                        <tr key={row._id} className="hover:bg-slate-800/40 transition">
+                        <tr key={row._id} className={row.isPendingVerification ? 'bg-amber-950/25 hover:bg-amber-950/40 transition' : 'hover:bg-slate-800/40 transition'}>
                           <td className="py-2 px-3 text-slate-400 whitespace-nowrap">{formatDate(row.date)}</td>
                           <td className="py-2 px-3 font-bold text-slate-200 whitespace-nowrap">{row.voucherNo || '—'}</td>
                           <td className="py-2 px-3 font-sans text-white max-w-xs truncate">{row.detail}</td>
@@ -664,14 +672,29 @@ export function FinancialReportsPage({ currentUser }) {
                           <td className="py-2 px-3 text-right font-bold text-white">
                             {formatPKR(row.runningBalance)}
                           </td>
+                          <td className="py-2 px-3 text-center whitespace-nowrap font-sans">
+                            {row.isPendingVerification ? (
+                              <span className="text-[9px] font-black px-1.5 py-0.5 rounded border bg-amber-950 text-amber-200 border-amber-700/70">
+                                UNVERIFIED
+                              </span>
+                            ) : (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-emerald-950/60 text-emerald-300 border-emerald-700/50">
+                                {row.status || 'VERIFIED'}
+                              </span>
+                            )}
+                          </td>
                           <td className="py-2 px-3 text-center">
-                            <button
-                              onClick={() => handleViewVoucher(null, row.voucherNo)}
-                              className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-                              title="View Voucher"
-                            >
-                              <Eye size={12} />
-                            </button>
+                            {row.isPendingVerification ? (
+                              <span className="text-[9px] text-amber-300 font-sans">Awaiting verification</span>
+                            ) : (
+                              <button
+                                onClick={() => handleViewVoucher(null, row.voucherNo)}
+                                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                                title="View Voucher"
+                              >
+                                <Eye size={12} />
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -692,6 +715,7 @@ export function FinancialReportsPage({ currentUser }) {
                       <td className="py-2.5 px-3 text-right text-indigo-300 text-sm">
                         {formatPKR(ledgerData.closingBalance)}
                       </td>
+                      <td className="py-2.5 px-3 text-center text-slate-500 font-sans text-[10px]">—</td>
                       <td className="py-2.5 px-3 text-center text-slate-500 font-sans text-[10px]">C/F</td>
                     </tr>
                   </tfoot>
@@ -1181,7 +1205,7 @@ export function FinancialReportsPage({ currentUser }) {
                           ? 'bg-amber-950 text-amber-300 border-amber-700/60'
                           : 'bg-sky-950 text-sky-300 border-sky-700/60';
                         return (
-                          <tr key={tx._id} className="hover:bg-slate-800/40 transition">
+                          <tr key={tx._id} className={tx.isPendingVerification ? 'bg-amber-950/25 hover:bg-amber-950/40 transition' : 'hover:bg-slate-800/40 transition'}>
                             <td className="py-2 px-3 text-slate-400 whitespace-nowrap">{formatDate(tx.date)}</td>
                             <td className="py-2 px-3 font-bold text-white whitespace-nowrap">{tx.voucherNo}</td>
                             <td className="py-2 px-3 font-sans text-slate-200 max-w-xs truncate">{tx.detail}</td>
