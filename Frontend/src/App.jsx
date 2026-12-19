@@ -32,7 +32,7 @@ import { SystemUpdateProvider } from './context/SystemUpdateContext.jsx';
 import { SystemUpdateManager } from './components/updates/SystemUpdateManager.jsx';
 import { SuspenseLoadingBridge } from './components/DuroodLoader.jsx';
 import { GlobalDuroodLoader } from './components/GlobalDuroodLoader.jsx';
-import loadingImg from './assets/image/loading.png';
+import loadingImg from './assets/image/loading.jpg';
 import loadingMobileImg from './assets/image/loadingmb.jpg';
 import { authAPI } from './services/api.js';
 import { hasPermission, isAdmin, isVerifier, isDataEntry, PERMISSIONS } from './utils/permissions.js';
@@ -136,7 +136,7 @@ function AppContent() {
   // Initialize auth state from localStorage
   useEffect(() => {
     let isMounted = true;
-    const minSplash = new Promise((resolve) => setTimeout(resolve, 650));
+    const minSplash = new Promise((resolve) => setTimeout(resolve, 300));
 
     const initAuth = async () => {
       const token = localStorage.getItem('token');
@@ -294,18 +294,14 @@ function AppContent() {
   if (loading) {
     viewContent = (
       <div className="fixed inset-0 z-50 w-screen h-screen bg-slate-950 overflow-hidden select-none flex items-center justify-center">
-        {/* Mobile / Responsive view loading artwork */}
-        <img
-          src={loadingMobileImg}
-          alt="Pakistan Expense Tracker Loading..."
-          className="w-full h-full object-cover object-center block md:hidden"
-        />
-        {/* Desktop view loading artwork */}
-        <img
-          src={loadingImg}
-          alt="Pakistan Expense Tracker Loading..."
-          className="w-full h-full object-cover object-center hidden md:block"
-        />
+        <picture className="block w-full h-full">
+          <source media="(max-width: 767px)" srcSet={loadingMobileImg} />
+          <img
+            src={loadingImg}
+            alt="Pakistan Expense Tracker Loading..."
+            className="w-full h-full object-cover object-center"
+          />
+        </picture>
       </div>
     );
   } else if (!user) {
