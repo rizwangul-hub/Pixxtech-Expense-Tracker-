@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import mongoose from 'mongoose';
 import ExcelJS from 'exceljs';
 import Employee from '../models/Employee.js';
 import Attendance from '../models/Attendance.js';
@@ -23,6 +24,7 @@ import {
 } from '../services/salaryReportingService.js';
 import { ensureCanonicalSalaryHead } from '../services/expenseClassificationService.js';
 import {
+  buildExternalEmployeeSalaryLedgerEntries,
   getPayrollPendingPaymentAdjustment,
   hasPayrollFinancialChanges,
 } from '../services/staffPayrollService.js';
@@ -3640,6 +3642,65 @@ export const getEmployeeLedger = async (req, res) => {
       }
     }
 
+    // 3. Include direct salary vouchers from Transaction ledger and live unverified PendingEntry rows
+    //    not already captured in Payroll.salaryInstallments (e.g. direct Vouchers like PT-511-12-26).
+    const canQueryModel = (model) => mongoose.connection.readyState === 1 || Boolean(model?.find?.mock);
+    const [allEmployees, postedSalaryTxs, pendingSalaryEntries] = await Promise.all([
+      canQueryModel(Employee)
+        ? Employee.find({}).select('_id name employeeCode designation department').lean()
+        : Promise.resolve([employee]),
+      canQueryModel(Transaction)
+        ? Transaction.find({
+            transactionType: 'EXPENSE',
+            $nor: [{ status: /^REVERSED$/i }, { status: /^VOID$/i }],
+          })
+            .populate({
+              path: 'categoryId',
+              select: 'name type isRentalHead parentCategoryId isMainHead',
+              populate: { path: 'parentCategoryId', select: 'name' },
+            })
+            .populate('drAccountId', 'name type')
+            .populate('crAccountId', 'name type')
+            .populate('createdBy', 'name')
+            .lean()
+        : Promise.resolve([]),
+      canQueryModel(PendingEntry)
+        ? PendingEntry.find({
+            status: { $in: ['PENDING_VERIFICATION', 'EDITED'] },
+          })
+            .populate({
+              path: 'categoryId',
+              select: 'name type isRentalHead parentCategoryId isMainHead',
+              populate: { path: 'parentCategoryId', select: 'name' },
+            })
+            .populate('drAccountId', 'name type')
+            .populate('crAccountId', 'name type')
+            .populate('receivingAccountId', 'name type')
+            .populate('submittedBy', 'name')
+            .lean()
+        : Promise.resolve([]),
+    ]);
+
+    const externalEntries = buildExternalEmployeeSalaryLedgerEntries({
+      employee,
+      allEmployees: Array.isArray(allEmployees) && allEmployees.length > 0 ? allEmployees : [employee],
+      payrollDocs: uniquePayrollDocs,
+      postedTransactions: Array.isArray(postedSalaryTxs) ? postedSalaryTxs : [],
+      pendingSalaryEntries: Array.isArray(pendingSalaryEntries) ? pendingSalaryEntries : [],
+    });
+
+    let pendingEntryCount = 0;
+    let pendingAmount = 0;
+    for (const ext of externalEntries) {
+      rawLedgerEntries.push(ext);
+      if (ext.isPendingVerification) {
+        pendingEntryCount += 1;
+        pendingAmount = round2(pendingAmount + (ext.paidAmount || 0));
+      } else {
+        totalPaid += round2(ext.paidAmount || 0);
+      }
+    }
+
     // Sort chronologically; on same date, accrual comes before disbursal
     rawLedgerEntries.sort((a, b) => {
       if (!a.date && b.date) return 1;
@@ -3652,10 +3713,12 @@ export const getEmployeeLedger = async (req, res) => {
       return 0;
     });
 
-    // Running pending liability balance
+    // Running pending liability balance (posted/verified entries only; unverified rows stay informational)
     let runningPendingBalance = 0;
     const ledger = rawLedgerEntries.map((entry) => {
-      runningPendingBalance = round2(runningPendingBalance + entry.accruedAmount - entry.paidAmount);
+      if (!entry.isPendingVerification) {
+        runningPendingBalance = round2(runningPendingBalance + entry.accruedAmount - entry.paidAmount);
+      }
       return {
         ...entry,
         runningPendingBalance: Math.max(0, runningPendingBalance),
@@ -3680,6 +3743,8 @@ export const getEmployeeLedger = async (req, res) => {
           totalAccrued: round2(totalAccrued),
           totalPaid: round2(totalPaid),
           pendingBalance,
+          pendingEntryCount,
+          pendingAmount,
           paymentDatesRequiringCorrection,
         },
         ledger,

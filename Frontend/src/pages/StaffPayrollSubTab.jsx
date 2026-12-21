@@ -1554,6 +1554,12 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                     )}
                   </div>
 
+                  {selectedLedgerData.summary?.pendingEntryCount > 0 && (
+                    <div className="rounded-xl border border-amber-700/70 bg-amber-950/40 px-4 py-3 text-xs text-amber-200">
+                      {selectedLedgerData.summary.pendingEntryCount} unverified salary entry/entries (Rs. {formatPKR(selectedLedgerData.summary?.pendingAmount)}) are shown as <strong>UNVERIFIED</strong> for review and excluded from official disbursed totals until verified.
+                    </div>
+                  )}
+
                   {selectedLedgerData.summary?.paymentDatesRequiringCorrection > 0 && (
                     <div className="rounded-xl border border-amber-800/70 bg-amber-950/40 px-4 py-3 text-xs text-amber-200">
                       {selectedLedgerData.summary.paymentDatesRequiringCorrection} historical salary payment(s) have no verified payment date. Their dates are not inferred from the salary month; correct the payment date before relying on their monthly financial classification.
@@ -1586,7 +1592,7 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                           selectedLedgerData.ledger?.map((entry, i) => {
                             const isAccrual = entry.type === 'SALARY_ACCRUAL';
                             return (
-                              <tr key={i} className={`hover:bg-slate-900/40 transition ${isAccrual ? 'bg-slate-950' : 'bg-slate-900/20'}`}>
+                              <tr key={i} className={`hover:bg-slate-900/40 transition ${entry.isPendingVerification ? 'bg-amber-950/20' : isAccrual ? 'bg-slate-950' : 'bg-slate-900/20'}`}>
                                 <td className="py-2.5 px-3 font-mono text-slate-300">
                                   {entry.date ? new Date(entry.date).toLocaleDateString('en-PK') : 'Date needed'}
                                 </td>
@@ -1624,15 +1630,19 @@ export const StaffPayrollSubTab = ({ onRefreshEmployees }) => {
                                 </td>
                                 <td className="py-2.5 px-3 text-center">
                                   <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
-                                    entry.requiresPaymentDateCorrection
+                                    entry.isPendingVerification
+                                      ? 'bg-amber-950 text-amber-200 border border-amber-600'
+                                      : entry.requiresPaymentDateCorrection
                                       ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                                      : entry.status === 'PAID'
+                                      : (entry.status === 'PAID' || entry.status === 'VERIFIED')
                                       ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                                       : entry.status === 'PARTIAL'
                                       ? 'bg-amber-950 text-amber-300 border border-amber-700'
                                       : 'bg-slate-800 text-slate-400 border border-slate-700'
                                   }`}>
-                                    {entry.requiresPaymentDateCorrection
+                                    {entry.isPendingVerification
+                                      ? 'UNVERIFIED'
+                                      : entry.requiresPaymentDateCorrection
                                       ? 'DATE REQUIRED'
                                       : entry.status === 'PARTIAL' ? 'PARTIAL' : entry.status}
                                   </span>

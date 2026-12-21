@@ -38,7 +38,7 @@ export async function salaryLedger(args,user) {
   // The production controller orders by UTC instants. Reorder the presentation
   // by the displayed Pakistan calendar date so an accrual on month-end is not
   // shown after a payment that falls on the next Pakistan business day.
-  const ordered=source.ledger.map(entry=>({entry,date:displayDate(entry)})).sort((left,right)=>{
+  const ordered=source.ledger.filter(entry=>!entry.isPendingVerification).map(entry=>({entry,date:displayDate(entry)})).sort((left,right)=>{
     if(!left.date&&right.date)return 1;if(left.date&&!right.date)return -1;if(!left.date&&!right.date)return 0;
     const dateDiff=left.date.localeCompare(right.date);if(dateDiff)return dateDiff;
     if(left.entry.type==='SALARY_ACCRUAL'&&right.entry.type==='SALARY_DISBURSAL')return -1;
