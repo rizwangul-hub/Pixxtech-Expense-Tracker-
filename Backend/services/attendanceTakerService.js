@@ -189,6 +189,7 @@ export const filterOfficeEmployees = (employees, officeKey, dateStr) =>
     .filter(
       (emp) =>
         isAttendanceEligibleForOffice(emp, officeKey) &&
+        (officeKey !== 'AMIN_PARK' || new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0) &&
         (officeKey !== 'BAHRIA' ||
           new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0 ||
           SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(canonicalName(emp.name)))

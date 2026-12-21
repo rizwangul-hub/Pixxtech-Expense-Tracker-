@@ -181,6 +181,7 @@ export const getDefaultShiftOpeningTime = (row, dateStr) => {
 export const AttendanceSubTab = () => {
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [activeLocationTab, setActiveLocationTab] = useState('IT Office'); // 'IT Office' | 'Bahria Town Office'
+  const isSundaySelected = new Date(`${selectedDate}T00:00:00Z`).getUTCDay() === 0;
   const [attendanceRows, setAttendanceRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -224,11 +225,18 @@ export const AttendanceSubTab = () => {
   }, [selectedDate]);
 
   useEffect(() => {
+    if (isSundaySelected && activeLocationTab !== 'Bahria Town Office') {
+      setActiveLocationTab('Bahria Town Office');
+    }
+  }, [isSundaySelected, activeLocationTab]);
+
+  useEffect(() => {
     fetchMonthlySummary();
   }, [selectedMonth]);
 
   // Helper filter functions to ensure each employee belongs strictly to ONE location tab without overlap
   const isITOfficeRow = (r) =>
+    !isSundaySelected &&
     (r.department || '') === 'IT Office' &&
     !EXCLUDED_AMIN_PARK_ATTENDANCE_NAMES.has(normalizeEmployeeName(r.name));
   const isBahriaTownRow = (r) => {
@@ -637,6 +645,7 @@ export const AttendanceSubTab = () => {
         <div className="flex items-center justify-between gap-2 pt-1 border-b border-slate-800/80 pb-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              hidden={isSundaySelected}
               onClick={() => setActiveLocationTab('IT Office')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
                 activeLocationTab === 'IT Office'
@@ -665,9 +674,11 @@ export const AttendanceSubTab = () => {
               <span className="text-slate-400">Shift Start:</span>
               <span className="text-amber-300 font-black">
                 {selectedDate >= '2026-10-26'
-                  ? new Date(`${selectedDate}T00:00:00Z`).getUTCDay() === 5
-                    ? '2:30 PM (Friday)'
-                    : '1:30 PM'
+                  ? new Date(`${selectedDate}T00:00:00Z`).getUTCDay() === 0
+                    ? '4:00 PM (Sunday)'
+                    : new Date(`${selectedDate}T00:00:00Z`).getUTCDay() === 5
+                      ? '2:30 PM (Friday)'
+                      : '1:30 PM'
                   : '12:30 PM (Prior to 26 Oct)'}
               </span>
               <span className="text-[10px] text-slate-500 font-sans font-semibold border-l border-slate-800 pl-2">

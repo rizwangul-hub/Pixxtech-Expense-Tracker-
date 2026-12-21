@@ -278,6 +278,7 @@ export const AttendanceTakerApp = ({ user, onLogout }) => {
     }
   });
   const [date, setDate] = useState('');
+  const isSunday = Boolean(date && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
   const [sheet, setSheet] = useState(null);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
@@ -305,6 +306,10 @@ export const AttendanceTakerApp = ({ user, onLogout }) => {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (isSunday && office !== 'BAHRIA') setOffice('BAHRIA');
+  }, [isSunday, office]);
 
   useEffect(() => {
     try {
@@ -404,8 +409,8 @@ export const AttendanceTakerApp = ({ user, onLogout }) => {
         </div>
 
         <div className="mx-auto max-w-xl px-4 pb-3">
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-1">
-            {OFFICES.map((o) => (
+          <div className={`grid ${isSunday ? 'grid-cols-1' : 'grid-cols-2'} gap-1 rounded-xl bg-slate-900 p-1`}>
+            {OFFICES.filter((o) => !isSunday || o.key === 'BAHRIA').map((o) => (
               <button
                 key={o.key}
                 type="button"

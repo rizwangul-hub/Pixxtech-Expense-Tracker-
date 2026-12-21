@@ -178,6 +178,11 @@ test('Sunday Bahria attendance is limited to Adeel and Usman on their 16:00-23:0
 
   const saturday = filterOfficeEmployees(employees, 'BAHRIA', '2026-12-19');
   assert.equal(saturday.length, 4);
+
+  assert.deepEqual(
+    filterOfficeEmployees([it('Samina Iqbal'), it('Sawera')], 'AMIN_PARK', '2026-12-20'),
+    []
+  );
 });
 
 test('Samina Iqbal shift stays at 14:00 despite stale employee or attendance times', () => {
