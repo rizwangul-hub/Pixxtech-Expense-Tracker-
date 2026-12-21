@@ -8,9 +8,10 @@ import {
   filterOfficeEmployees,
   formatLongDate,
   formatTime12h,
+  getAttendanceTimeLimit,
+  isAttendanceDateAllowed,
   isAttendanceEligibleForOffice,
   getPakistanNow,
-  isValidDateStr,
   resolveOffice,
   summarizeRows,
 } from '../services/attendanceTakerService.js';
@@ -37,7 +38,7 @@ const readSheetParams = (req, res) => {
   }
   const now = getPakistanNow();
   const dateStr = req.query.date ? String(req.query.date).trim() : now.dateStr;
-  if (!isValidDateStr(dateStr) || dateStr > now.dateStr) {
+  if (!isAttendanceDateAllowed(dateStr, now.dateStr)) {
     apiError(res, 'Choose a valid date that is not in the future.', 400);
     return null;
   }
@@ -61,7 +62,7 @@ export const getTakerSheet = async (req, res) => {
       dateStr,
       today: now.dateStr,
       nowTime: now.time,
-      canEdit: dateStr === now.dateStr,
+      canEdit: true,
       rows,
       summary,
     }, `${office.label} attendance for ${dateStr}.`);
@@ -72,13 +73,13 @@ export const getTakerSheet = async (req, res) => {
 };
 
 /**
- * @desc    Save one employee's attendance for today (Pakistan time). Saves immediately.
+ * @desc    Save one employee's attendance for the selected date (Pakistan time). Saves immediately.
  * @route   POST /api/staff/attendance/taker/mark
  * @body    { office, employeeId, action: IN|HALF_DAY|ABSENT|LEAVE|CLEAR, arrivalTime? }
  */
 export const markTakerAttendance = async (req, res) => {
   try {
-    const { office: officeParam, employeeId, action, arrivalTime, departureTime } = req.body || {};
+    const { office: officeParam, employeeId, action, arrivalTime, departureTime, date: requestedDate } = req.body || {};
     const office = resolveOffice(officeParam);
     if (!office) return apiError(res, 'Office must be AMIN_PARK or BAHRIA.', 400);
     if (!employeeId || !/^[a-f\d]{24}$/i.test(String(employeeId))) {
@@ -93,7 +94,10 @@ export const markTakerAttendance = async (req, res) => {
     }
 
     const now = getPakistanNow();
-    const dateStr = now.dateStr;
+    const dateStr = requestedDate ? String(requestedDate).trim() : now.dateStr;
+    if (!isAttendanceDateAllowed(dateStr, now.dateStr)) {
+      return apiError(res, 'Choose a valid attendance date that is not in the future.', 400);
+    }
     const existing = await Attendance.findOne({ employeeId, dateStr }).lean();
     const result = buildMarkUpdate({
       action: String(action || '').toUpperCase(),
@@ -102,7 +106,7 @@ export const markTakerAttendance = async (req, res) => {
       emp,
       existing,
       dateStr,
-      nowTime: now.time,
+      nowTime: getAttendanceTimeLimit(dateStr, now.dateStr, now.time),
     });
     if (result.error) return apiError(res, result.error, 400);
 

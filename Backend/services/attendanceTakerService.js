@@ -21,8 +21,15 @@ const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isValidTime = (value) => typeof value === 'string' && TIME_REGEX.test(value);
-export const isValidDateStr = (value) =>
-  typeof value === 'string' && DATE_REGEX.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+export const isValidDateStr = (value) => {
+  if (typeof value !== 'string' || !DATE_REGEX.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+export const isAttendanceDateAllowed = (dateStr, today) =>
+  isValidDateStr(dateStr) && isValidDateStr(today) && dateStr <= today;
+export const getAttendanceTimeLimit = (dateStr, today, nowTime) =>
+  dateStr === today ? nowTime : '23:59';
 
 export const resolveOffice = (value) => {
   const key = String(value || '').trim().toUpperCase();

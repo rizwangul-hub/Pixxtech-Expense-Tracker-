@@ -4,8 +4,10 @@ import {
   buildMarkUpdate,
   buildSheetRow,
   filterOfficeEmployees,
+  getAttendanceTimeLimit,
   getEmployeeOffice,
   getPakistanNow,
+  isAttendanceDateAllowed,
   resolveOffice,
   summarizeRows,
 } from '../services/attendanceTakerService.js';
@@ -104,6 +106,28 @@ test('Amin Park attendance schedule matches the supplied shift sheet and exclude
 
 test('Pakistan time is UTC+5', () => {
   assert.deepEqual(getPakistanNow(new Date('2026-12-12T20:10:00Z')), { dateStr: '2026-12-13', time: '01:10' });
+});
+
+test('attendance taker may edit any valid past date but cannot select future or impossible dates', () => {
+  const today = '2026-12-21';
+  assert.equal(isAttendanceDateAllowed('2026-12-19', today), true);
+  assert.equal(isAttendanceDateAllowed(today, today), true);
+  assert.equal(isAttendanceDateAllowed('2026-12-22', today), false);
+  assert.equal(isAttendanceDateAllowed('2026-02-31', today), false);
+  const pastTimeLimit = getAttendanceTimeLimit('2026-12-19', today, '14:00');
+  assert.equal(pastTimeLimit, '23:59');
+  assert.equal(getAttendanceTimeLimit(today, today, '14:00'), '14:00');
+
+  const pastArrival = buildMarkUpdate({
+    action: 'IN',
+    arrivalTime: '15:45',
+    emp: it('Samina Iqbal'),
+    existing: null,
+    dateStr: '2026-12-19',
+    nowTime: pastTimeLimit,
+  });
+  assert.equal(pastArrival.update.status, 'LATE');
+  assert.equal(pastArrival.update.arrivalTime, '15:45');
 });
 
 test('time in after the 15-minute grace period counts late minutes', () => {

@@ -1235,8 +1235,8 @@ export const attendanceTakerAPI = {
     const res = await api.get('/staff/attendance/taker/sheet', { params: { office, date } });
     return res.data;
   },
-  mark: async ({ office, employeeId, action, arrivalTime, departureTime }) => {
-    const res = await api.post('/staff/attendance/taker/mark', { office, employeeId, action, arrivalTime, departureTime });
+  mark: async ({ office, employeeId, action, arrivalTime, departureTime, date }) => {
+    const res = await api.post('/staff/attendance/taker/mark', { office, employeeId, action, arrivalTime, departureTime, date });
     return res.data;
   },
   downloadPdf: async ({ office, date, fileName }) => {
