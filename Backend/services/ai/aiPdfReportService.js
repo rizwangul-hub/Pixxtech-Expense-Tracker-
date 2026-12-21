@@ -18,6 +18,7 @@ import {
 } from '../pdfReportService.js';
 import { round2 } from '../ledgerService.js';
 import { getUtcMonthDateRange } from '../salaryReportingService.js';
+import { isCountableAttendanceAbsence } from '../../utils/attendanceRules.js';
 import { getEmployeeLedger as readPayrollEmployeeLedger } from '../../controllers/payrollController.js';
 import { getJwtSecret } from '../../config/jwt.js';
 
@@ -830,7 +831,7 @@ async function handleAttendancePdf({ entities, period, monthYearStr, monthLabel,
   const stats = {
     present: records.filter(r => r.status === 'PRESENT').length,
     late: records.filter(r => r.status === 'LATE').length,
-    absent: records.filter(r => r.status === 'ABSENT').length,
+    absent: records.filter(r => isCountableAttendanceAbsence(r.employeeId, r)).length,
     halfDay: records.filter(r => r.status === 'HALF_DAY').length,
     leave: records.filter(r => r.status === 'LEAVE').length,
     total: records.length,

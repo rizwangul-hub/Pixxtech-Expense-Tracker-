@@ -23,6 +23,7 @@ import {
   normalizeBusinessPaymentDate,
 } from '../services/salaryReportingService.js';
 import { ensureCanonicalSalaryHead } from '../services/expenseClassificationService.js';
+import { isCountableAttendanceAbsence } from '../utils/attendanceRules.js';
 import {
   buildExternalEmployeeSalaryLedgerEntries,
   getPayrollPendingPaymentAdjustment,
@@ -218,7 +219,7 @@ export const getMonthlyPayroll = async (req, res) => {
           lateDays += 1;
         }
         if (r.status === 'LEAVE') leaveDays += 1;
-        if (r.status === 'ABSENT') lopDays += 1;
+        if (isCountableAttendanceAbsence(emp, r)) lopDays += 1;
         if (r.status === 'HALF_DAY') {
           halfDays += 1;
           presentDays += 0.5;
@@ -428,7 +429,7 @@ export const savePayroll = async (req, res) => {
             lDays += 1;
           }
           if (r.status === 'LEAVE') lvDays += 1;
-          if (r.status === 'ABSENT') lpDays += 1;
+          if (isCountableAttendanceAbsence(rec, r)) lpDays += 1;
           if (r.status === 'HALF_DAY') pDays += 0.5;
         });
       }
@@ -992,7 +993,7 @@ export const generateSalarySlipPDF = async (req, res) => {
         liveLateDays += 1;
       }
       if (r.status === 'LEAVE') liveLeaveDays += 1;
-      if (r.status === 'ABSENT') liveLopDays += 1;
+      if (isCountableAttendanceAbsence(employee, r)) liveLopDays += 1;
       if (r.status === 'HALF_DAY') livePresentDays += 0.5;
     });
 
@@ -2365,7 +2366,7 @@ export const generateMonthlySalarySheetPDF = async (req, res) => {
       records.forEach((r) => {
         if (r.status === 'PRESENT' || r.status === 'LATE') livePresentDays += 1;
         if (r.status === 'HALF_DAY') livePresentDays += 0.5;
-        if (r.status === 'ABSENT') liveLopDays += 1;
+        if (isCountableAttendanceAbsence(emp, r)) liveLopDays += 1;
       });
 
       const actualPresentDays = records.length > 0 ? livePresentDays : (pDoc?.presentDays ?? livePresentDays);

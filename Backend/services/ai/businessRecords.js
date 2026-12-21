@@ -10,6 +10,7 @@ import PendingEntry from '../../models/PendingEntry.js';
 import { PERMISSIONS, hasPermission } from '../../middleware/auth.js';
 import { round2 } from '../ledgerService.js';
 import { calculateMonthlyPayrollRecord } from '../staffPayrollService.js';
+import { isCountableAttendanceAbsence } from '../../utils/attendanceRules.js';
 import { directoryRows, resolveEntity, DIRECTORY, nameScore } from './businessDirectory.js';
 import { authorize, activeStatus, buildReport, column, money, day, idOf, dateMatch, periodFor, readAll, text, escapeRegex, ALL_ROWS } from './businessCommon.js';
 import { AiError } from './assistantSecurity.js';
@@ -37,7 +38,7 @@ export async function attendanceReport(args,user) {
   const period=periodFor(args), query={...(employee?{employeeId:employee._id}:{}),dateStr:{...(period.startDay?{$gte:period.startDay}:{}),$lte:period.endDay}};
   const [records,employees]=await Promise.all([readAll(Attendance,query,'_id employeeId dateStr status arrivalTime shiftOpeningTime lateMinutes',{dateStr:1,employeeId:1,_id:1}),employee?[employee]:directoryRows('employee',user)]);
   const byId=new Map(employees.map(row=>[idOf(row),row])), summaries=[];
-  for(const person of employees){const personal=records.filter(row=>idOf(row.employeeId)===idOf(person));const counts=calculateMonthlyPayrollRecord(person,personal,`${period.year??Number(period.endDay.slice(0,4))}-${String(period.month??Number(period.endDay.slice(5,7))).padStart(2,'0')}`);summaries.push({employee:person.name,recordedDays:personal.length,presentDays:counts.presentDays,lateDays:counts.lateDays,absentDays:personal.filter(row=>row.status==='ABSENT').length,leaveDays:counts.leaveDays,halfDays:personal.filter(row=>row.status==='HALF_DAY').length,totalLateMinutes:counts.totalLateMinutes});}
+  for(const person of employees){const personal=records.filter(row=>idOf(row.employeeId)===idOf(person));const counts=calculateMonthlyPayrollRecord(person,personal,`${period.year??Number(period.endDay.slice(0,4))}-${String(period.month??Number(period.endDay.slice(5,7))).padStart(2,'0')}`);summaries.push({employee:person.name,recordedDays:personal.length,presentDays:counts.presentDays,lateDays:counts.lateDays,absentDays:personal.filter(row=>isCountableAttendanceAbsence(person,row)).length,leaveDays:counts.leaveDays,halfDays:personal.filter(row=>row.status==='HALF_DAY').length,totalLateMinutes:counts.totalLateMinutes});}
   const displayed=args.status?records.filter(row=>row.status===args.status):records;
   const rows=displayed.map(row=>({id:idOf(row),date:row.dateStr,employee:byId.get(idOf(row.employeeId))?.name??'Employee record unavailable',status:row.status,arrivalTime:row.arrivalTime||null,shiftOpeningTime:row.shiftOpeningTime||null,lateMinutes:row.lateMinutes||0}));
   const aggregate={recordedAttendance:records.length,presentDayEquivalents:summaries.reduce((n,row)=>n+row.presentDays,0),absentDays:summaries.reduce((n,row)=>n+row.absentDays,0),leaveDays:summaries.reduce((n,row)=>n+row.leaveDays,0),lateArrivals:summaries.reduce((n,row)=>n+row.lateDays,0)};

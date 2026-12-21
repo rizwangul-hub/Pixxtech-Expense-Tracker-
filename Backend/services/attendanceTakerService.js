@@ -7,6 +7,7 @@ import {
   getDefaultShiftOpeningTime,
   isBahriaTownEmployee,
 } from '../controllers/attendanceController.js';
+import { isSundayDutyEmployee } from '../utils/attendanceRules.js';
 
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
 
@@ -135,12 +136,6 @@ const canonicalName = (name) => {
   return NAME_ALIASES[normalized] || normalized;
 };
 
-const SUNDAY_BAHRIA_ATTENDANCE_NAMES = new Set([
-  'adeelahmad',
-  'usmansalahudin',
-  'usmansalahuddin',
-]);
-
 export const employeeOrderIndex = (name, officeKey) => {
   const order = (ATTENDANCE_ORDER[officeKey] || []).map(normalizeName);
   const normalized = normalizeName(name);
@@ -156,7 +151,7 @@ export const resolveShiftOpeningTime = (emp, att, dateStr) => {
   const office = getEmployeeOffice(emp);
   if (office === 'BAHRIA') {
     const weekday = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
-    if (weekday === 0 && SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(canonicalName(emp.name))) return '16:00';
+    if (weekday === 0 && isSundayDutyEmployee(emp)) return '16:00';
     const isFriday = weekday === 5;
     return isFriday ? '14:30' : '13:30';
   }
@@ -192,7 +187,7 @@ export const filterOfficeEmployees = (employees, officeKey, dateStr) =>
         (officeKey !== 'AMIN_PARK' || new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0) &&
         (officeKey !== 'BAHRIA' ||
           new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0 ||
-          SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(canonicalName(emp.name)))
+          isSundayDutyEmployee(emp))
     )
     .filter((emp) => !emp.joiningDate || toDateStr(emp.joiningDate) <= dateStr)
     .sort((a, b) => {

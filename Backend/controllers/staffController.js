@@ -8,6 +8,7 @@ import StaffLeave from '../models/StaffLeave.js';
 import Attendance from '../models/Attendance.js';
 import Payroll from '../models/Payroll.js';
 import { apiSuccess, apiError } from '../utils/apiResponse.js';
+import { isCountableAttendanceAbsence } from '../utils/attendanceRules.js';
 
 /**
  * Log action to StaffAuditLog
@@ -603,7 +604,9 @@ export const getStaffDashboardStats = async (req, res) => {
 
     // Today's attendance
     const todayStr = new Date().toISOString().split('T')[0];
-    const todayAtt = await Attendance.find({ dateStr: todayStr }).lean();
+    const todayAtt = await Attendance.find({ dateStr: todayStr })
+      .populate('employeeId', 'name')
+      .lean();
 
     let presentToday = 0;
     let leaveToday = 0;
@@ -612,7 +615,7 @@ export const getStaffDashboardStats = async (req, res) => {
     todayAtt.forEach((r) => {
       if (r.status === 'PRESENT' || r.status === 'LATE' || r.status === 'HALF_DAY') presentToday++;
       if (r.status === 'LEAVE') leaveToday++;
-      if (r.status === 'ABSENT') absentToday++;
+      if (isCountableAttendanceAbsence(r.employeeId, r)) absentToday++;
     });
 
     // Active loan totals

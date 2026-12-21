@@ -7,6 +7,7 @@ import {
   salaryChildHeadName,
 } from './expenseClassificationService.js';
 import { formatSalaryMonth, getSalaryPaymentPeriod } from './salaryReportingService.js';
+import { isCountableAttendanceAbsence } from '../utils/attendanceRules.js';
 
 /**
  * Converts numbers into Pakistani English Words for Salary Slips
@@ -113,7 +114,7 @@ export const calculateMonthlyPayrollRecord = (employee, attRecords = [], monthSt
       presentDays += 0.5;
     }
     if (r.status === 'LEAVE') leaveDays += 1;
-    if (r.status === 'ABSENT') absentDays += 1;
+    if (isCountableAttendanceAbsence(employee, r)) absentDays += 1;
   });
 
   const allowedLeaves = employee.allowedMonthlyLeaves ?? (options.defaultAllowedLeaves || 2);

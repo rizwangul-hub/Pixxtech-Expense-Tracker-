@@ -1,14 +1,7 @@
 import Attendance from '../models/Attendance.js';
 import Employee from '../models/Employee.js';
 import { apiSuccess, apiError } from '../utils/apiResponse.js';
-
-const SUNDAY_BAHRIA_ATTENDANCE_NAMES = new Set([
-  'adeelahmad',
-  'usmansalahudin',
-  'usmansalahuddin',
-]);
-
-const normalizeAttendanceName = (name = '') => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+import { isCountableAttendanceAbsence, isSundayDutyEmployee } from '../utils/attendanceRules.js';
 
 /**
  * Helper to check if an employee belongs to the Bahria Town Office workplace
@@ -44,9 +37,7 @@ export const getDefaultShiftOpeningTime = (emp, dateStr) => {
   const weekday = dateStr ? new Date(`${dateStr}T00:00:00Z`).getUTCDay() : -1;
   const isFriday = weekday === 5;
   const isSundayBahriaDutyEmployee =
-    weekday === 0 &&
-    isBahriaTownEmployee(emp) &&
-    SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(normalizeAttendanceName(emp?.name || ''));
+    weekday === 0 && isBahriaTownEmployee(emp) && isSundayDutyEmployee(emp);
 
   const dept = (emp?.department || '').trim();
   const desig = (emp?.designation || '').trim();
@@ -165,9 +156,7 @@ export const getDailyAttendance = async (req, res) => {
 
       const weekday = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
       const isSundayBahriaDutyEmployee =
-        weekday === 0 &&
-        isBahriaTownEmployee(emp) &&
-        SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(normalizeAttendanceName(emp.name || ''));
+        weekday === 0 && isBahriaTownEmployee(emp) && isSundayDutyEmployee(emp);
       if (isSundayBahriaDutyEmployee) shiftOpeningTime = defaultShift;
 
       // If an attendance was saved with the old 12:30 default for a date >= 2026-10-26 for Bahria Town Office,
@@ -399,7 +388,7 @@ export const getMonthlyAttendanceSummary = async (req, res) => {
           return;
         }
         if (isAbsent) {
-          lopDays += 1;
+          if (isCountableAttendanceAbsence(emp, r)) lopDays += 1;
           return;
         }
         if (isHalfDay) {
