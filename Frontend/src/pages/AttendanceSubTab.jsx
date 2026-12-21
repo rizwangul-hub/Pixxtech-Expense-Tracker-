@@ -53,6 +53,11 @@ const EXCLUDED_AMIN_PARK_ATTENDANCE_NAMES = new Set([
   'abdulrafey',
   'abdulrafeykhan',
 ]);
+const SUNDAY_BAHRIA_ATTENDANCE_NAMES = new Set([
+  'adeelahmad',
+  'usmansalahudin',
+  'usmansalahuddin',
+]);
 
 const isExcludedFromBahriaAttendance = (name) =>
   EXCLUDED_BAHRIA_ATTENDANCE_NAMES.has(normalizeEmployeeName(name));
@@ -106,7 +111,8 @@ const employeeOrderIndex = (name, location) => {
  * - IT Office staff retain their custom shifts.
  */
 export const getDefaultShiftOpeningTime = (row, dateStr) => {
-  const isFriday = dateStr ? new Date(`${dateStr}T00:00:00Z`).getUTCDay() === 5 : false;
+  const weekday = dateStr ? new Date(`${dateStr}T00:00:00Z`).getUTCDay() : -1;
+  const isFriday = weekday === 5;
   const isFromOct26 = dateStr ? dateStr >= '2026-10-26' : false;
 
   const dept = row?.department || '';
@@ -129,6 +135,8 @@ export const getDefaultShiftOpeningTime = (row, dateStr) => {
       name.includes('majid javed'));
 
   if (isBahriaTown) {
+    const normalizedName = normalizeEmployeeName(name);
+    if (weekday === 0 && SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(normalizedName)) return '16:00';
     if (isFromOct26) {
       if (row?.shiftOpeningTime && row.shiftOpeningTime !== '12:30') {
         return row.shiftOpeningTime;
@@ -246,7 +254,11 @@ export const AttendanceSubTab = () => {
         return isITOfficeRow(r);
       }
       if (activeLocationTab === 'Bahria Town Office') {
-        return isBahriaTownRow(r);
+        const isSunday = new Date(`${selectedDate}T00:00:00Z`).getUTCDay() === 0;
+        return (
+          isBahriaTownRow(r) &&
+          (!isSunday || SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(normalizeEmployeeName(r.name)))
+        );
       }
       return false;
     })

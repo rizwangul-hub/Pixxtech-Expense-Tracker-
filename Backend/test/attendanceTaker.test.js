@@ -11,6 +11,7 @@ import {
   resolveOffice,
   summarizeRows,
 } from '../services/attendanceTakerService.js';
+import { getDefaultShiftOpeningTime } from '../controllers/attendanceController.js';
 import { buildAttendancePdfHtml, formatLateLabel } from '../controllers/attendanceTakerController.js';
 import { isAttendanceTakerPath } from '../middleware/auth.js';
 
@@ -152,6 +153,31 @@ test('Bahria Town shift uses the Friday 14:30 rule', () => {
   assert.equal(saturday.update.shiftOpeningTime, '13:30');
   assert.equal(saturday.update.lateMinutes, 65);
   assert.equal(buildSheetRow(emp, null, '2026-12-11').shiftClosingTime, '23:00');
+});
+
+test('Sunday Bahria attendance is limited to Adeel and Usman on their 16:00-23:00 shift', () => {
+  const employees = [
+    bahria('Fahad Rasheed'),
+    bahria('Adeel Ahmad'),
+    bahria('Usman Salah Udin'),
+    bahria('Sarfraz Khan'),
+  ];
+  const sunday = filterOfficeEmployees(employees, 'BAHRIA', '2026-12-20');
+  assert.deepEqual(sunday.map((employee) => employee.name), ['Adeel Ahmad', 'Usman Salah Udin']);
+  assert.deepEqual(
+    sunday.map((employee) => {
+      const row = buildSheetRow(employee, { shiftOpeningTime: '13:30' }, '2026-12-20');
+      return [row.shiftOpeningTime, row.shiftClosingTime];
+    }),
+    [
+      ['16:00', '23:00'],
+      ['16:00', '23:00'],
+    ]
+  );
+  assert.equal(getDefaultShiftOpeningTime(employees[1], '2026-12-20'), '16:00');
+
+  const saturday = filterOfficeEmployees(employees, 'BAHRIA', '2026-12-19');
+  assert.equal(saturday.length, 4);
 });
 
 test('Samina Iqbal shift stays at 14:00 despite stale employee or attendance times', () => {

@@ -135,6 +135,12 @@ const canonicalName = (name) => {
   return NAME_ALIASES[normalized] || normalized;
 };
 
+const SUNDAY_BAHRIA_ATTENDANCE_NAMES = new Set([
+  'adeelahmad',
+  'usmansalahudin',
+  'usmansalahuddin',
+]);
+
 export const employeeOrderIndex = (name, officeKey) => {
   const order = (ATTENDANCE_ORDER[officeKey] || []).map(normalizeName);
   const normalized = normalizeName(name);
@@ -149,7 +155,9 @@ export const resolveShiftOpeningTime = (emp, att, dateStr) => {
   const defaultShift = getDefaultShiftOpeningTime(emp, dateStr);
   const office = getEmployeeOffice(emp);
   if (office === 'BAHRIA') {
-    const isFriday = new Date(`${dateStr}T00:00:00Z`).getUTCDay() === 5;
+    const weekday = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
+    if (weekday === 0 && SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(canonicalName(emp.name))) return '16:00';
+    const isFriday = weekday === 5;
     return isFriday ? '14:30' : '13:30';
   }
   if (office === 'AMIN_PARK') {
@@ -178,7 +186,13 @@ export const isAttendanceEligibleForOffice = (emp, officeKey) => {
 
 export const filterOfficeEmployees = (employees, officeKey, dateStr) =>
   employees
-    .filter((emp) => isAttendanceEligibleForOffice(emp, officeKey))
+    .filter(
+      (emp) =>
+        isAttendanceEligibleForOffice(emp, officeKey) &&
+        (officeKey !== 'BAHRIA' ||
+          new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0 ||
+          SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(canonicalName(emp.name)))
+    )
     .filter((emp) => !emp.joiningDate || toDateStr(emp.joiningDate) <= dateStr)
     .sort((a, b) => {
       const diff = employeeOrderIndex(a.name, officeKey) - employeeOrderIndex(b.name, officeKey);

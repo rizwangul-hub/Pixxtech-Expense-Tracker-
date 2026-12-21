@@ -2,6 +2,14 @@ import Attendance from '../models/Attendance.js';
 import Employee from '../models/Employee.js';
 import { apiSuccess, apiError } from '../utils/apiResponse.js';
 
+const SUNDAY_BAHRIA_ATTENDANCE_NAMES = new Set([
+  'adeelahmad',
+  'usmansalahudin',
+  'usmansalahuddin',
+]);
+
+const normalizeAttendanceName = (name = '') => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 /**
  * Helper to check if an employee belongs to the Bahria Town Office workplace
  */
@@ -33,7 +41,12 @@ export const isBahriaTownEmployee = (emp) => {
  */
 export const getDefaultShiftOpeningTime = (emp, dateStr) => {
   const isFromOct26 = dateStr ? dateStr >= '2026-10-26' : false;
-  const isFriday = dateStr ? new Date(`${dateStr}T00:00:00Z`).getUTCDay() === 5 : false;
+  const weekday = dateStr ? new Date(`${dateStr}T00:00:00Z`).getUTCDay() : -1;
+  const isFriday = weekday === 5;
+  const isSundayBahriaDutyEmployee =
+    weekday === 0 &&
+    isBahriaTownEmployee(emp) &&
+    SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(normalizeAttendanceName(emp?.name || ''));
 
   const dept = (emp?.department || '').trim();
   const desig = (emp?.designation || '').trim();
@@ -49,6 +62,7 @@ export const getDefaultShiftOpeningTime = (emp, dateStr) => {
 
   // Bahria Town Office staff
   if (isBahriaTownEmployee(emp)) {
+    if (isSundayBahriaDutyEmployee) return '16:00';
     if (isFromOct26) {
       return isFriday ? '14:30' : '13:30';
     }
@@ -148,6 +162,13 @@ export const getDailyAttendance = async (req, res) => {
       if (emp.department === 'IT Office' && emp.name?.toLowerCase().includes('samina')) {
         shiftOpeningTime = defaultShift;
       }
+
+      const weekday = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
+      const isSundayBahriaDutyEmployee =
+        weekday === 0 &&
+        isBahriaTownEmployee(emp) &&
+        SUNDAY_BAHRIA_ATTENDANCE_NAMES.has(normalizeAttendanceName(emp.name || ''));
+      if (isSundayBahriaDutyEmployee) shiftOpeningTime = defaultShift;
 
       // If an attendance was saved with the old 12:30 default for a date >= 2026-10-26 for Bahria Town Office,
       // upgrade to the new default (14:30 on Friday, 13:30 on other days)
