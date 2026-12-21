@@ -165,7 +165,7 @@ test('Samina Iqbal shift stays at 14:00 despite stale employee or attendance tim
   assert.equal(row.lateMinutes, 0);
 });
 
-test('mark validation rejects bad or future times and unknown actions', () => {
+test('mark validation rejects bad or future arrival times and unknown actions', () => {
   const emp = it('Sawera', { shiftOpeningTime: '15:00' });
   const base = { emp, existing: null, dateStr: '2026-12-12', nowTime: '15:10' };
   assert.match(buildMarkUpdate({ ...base, action: 'IN', arrivalTime: '25:00' }).error, /HH:mm/);
@@ -177,17 +177,17 @@ test('mark validation rejects bad or future times and unknown actions', () => {
   assert.equal(absent.update.lateMinutes, 0);
 });
 
-test('time out requires an arrival and saves a validated actual departure without changing status', () => {
+test('time out allows a later departure, validates its format, and requires an arrival', () => {
   const emp = it('Samina Iqbal');
   const base = {
     emp,
     dateStr: '2026-12-14',
-    nowTime: '19:10',
+    nowTime: '15:00',
     existing: { arrivalTime: '14:20', status: 'LATE', lateMinutes: 5 },
   };
-  const out = buildMarkUpdate({ ...base, action: 'OUT', departureTime: '19:05' });
-  assert.deepEqual(out.update, { departureTime: '19:05' });
-  assert.match(buildMarkUpdate({ ...base, action: 'OUT', departureTime: '19:11' }).error, /later than/);
+  const out = buildMarkUpdate({ ...base, action: 'OUT', departureTime: '23:00' });
+  assert.deepEqual(out.update, { departureTime: '23:00' });
+  assert.match(buildMarkUpdate({ ...base, action: 'OUT', departureTime: '25:00' }).error, /HH:mm/);
   assert.match(buildMarkUpdate({ ...base, existing: null, action: 'OUT' }).error, /time in/);
 });
 

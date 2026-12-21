@@ -259,7 +259,6 @@ export const buildMarkUpdate = ({ action, arrivalTime, departureTime, emp, exist
     }
     const time = departureTime || nowTime;
     if (!isValidTime(time)) return { error: 'Time out must be in HH:mm format.' };
-    if (time > nowTime) return { error: 'Time out cannot be later than the current time.' };
     return { update: { departureTime: time } };
   }
 
