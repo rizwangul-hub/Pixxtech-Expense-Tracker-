@@ -1230,6 +1230,25 @@ export const attendanceAPI = {
 };
 
 // Office attendance taking (mobile screen for ATTENDANCE_TAKER)
+const fetchAttendanceTakerPdfBlob = async ({ office, date }) => {
+  try {
+    const res = await api.get('/staff/attendance/taker/pdf', { params: { office, date }, responseType: 'blob' });
+    return new Blob([res.data], { type: 'application/pdf' });
+  } catch (error) {
+    const data = error?.response?.data;
+    if (typeof Blob !== 'undefined' && data instanceof Blob) {
+      let message = error.message;
+      try {
+        message = JSON.parse(await data.text())?.message || message;
+      } catch {
+        // keep the original message
+      }
+      throw new Error(message);
+    }
+    throw error;
+  }
+};
+
 export const attendanceTakerAPI = {
   getSheet: async ({ office, date } = {}) => {
     const res = await api.get('/staff/attendance/taker/sheet', { params: { office, date } });
@@ -1239,24 +1258,10 @@ export const attendanceTakerAPI = {
     const res = await api.post('/staff/attendance/taker/mark', { office, employeeId, action, arrivalTime, departureTime, date });
     return res.data;
   },
+  fetchPdfBlob: fetchAttendanceTakerPdfBlob,
   downloadPdf: async ({ office, date, fileName }) => {
-    let res;
-    try {
-      res = await api.get('/staff/attendance/taker/pdf', { params: { office, date }, responseType: 'blob' });
-    } catch (error) {
-      const data = error?.response?.data;
-      if (typeof Blob !== 'undefined' && data instanceof Blob) {
-        let message = error.message;
-        try {
-          message = JSON.parse(await data.text())?.message || message;
-        } catch {
-          // keep the original message
-        }
-        throw new Error(message);
-      }
-      throw error;
-    }
-    const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+    const pdfBlob = await fetchAttendanceTakerPdfBlob({ office, date });
+    const blobUrl = window.URL.createObjectURL(pdfBlob);
     const link = document.createElement('a');
     link.href = blobUrl;
     link.download = fileName || `Attendance_${office}_${date}.pdf`;
@@ -1264,6 +1269,14 @@ export const attendanceTakerAPI = {
     link.click();
     link.remove();
     setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+  },
+  getReminder: async () => {
+    const res = await api.get('/staff/attendance/taker/reminder', { silentLoading: true });
+    return res.data;
+  },
+  updateReminder: async (payload) => {
+    const res = await api.put('/staff/attendance/taker/reminder', payload);
+    return res.data;
   },
 };
 

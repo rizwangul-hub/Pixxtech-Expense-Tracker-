@@ -530,3 +530,202 @@ a.bg-emerald-600 {
     transition: none !important;
   }
 }
+
+/* -------------------------------------------------------------
+   ATTENDANCE TAKER DASHBOARD SCOPED LIGHT & DARK THEME SYSTEM
+   Isolated from global white-theme overrides for mobile WebView
+------------------------------------------------------------- */
+.attendance-taker-root[data-theme="light"] {
+  color-scheme: light;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-bar {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: #e2e8f0 !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-card,
+.attendance-taker-root[data-theme="light"] .att-modal {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-surface-muted {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-icon-btn {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-text-primary {
+  color: #0f172a !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-text-secondary {
+  color: #334155 !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-text-muted {
+  color: #64748b !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-border {
+  border-color: #e2e8f0 !important;
+}
+
+.attendance-taker-root[data-theme="light"] input,
+.attendance-taker-root[data-theme="light"] select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  color-scheme: light !important;
+}
+
+.attendance-taker-root[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #020617 !important;
+  color: #f1f5f9 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-bar {
+  background-color: rgba(2, 6, 23, 0.95) !important;
+  border-color: #1e293b !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-card,
+.attendance-taker-root[data-theme="dark"] .att-modal {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-surface-muted {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-icon-btn {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-text-primary {
+  color: #f8fafc !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-text-secondary {
+  color: #cbd5e1 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-text-muted {
+  color: #94a3b8 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-border {
+  border-color: #1e293b !important;
+}
+
+.attendance-taker-root[data-theme="dark"] input,
+.attendance-taker-root[data-theme="dark"] select {
+  background-color: #020617 !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+  color-scheme: dark !important;
+}
+
+.attendance-taker-root[data-theme="dark"] input::placeholder {
+  color: #64748b !important;
+}
+
+.attendance-taker-root[data-theme="dark"] option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-badge-present {
+  background-color: rgba(6, 78, 59, 0.55) !important;
+  color: #6ee7b7 !important;
+  border-color: #065f46 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-badge-late {
+  background-color: rgba(120, 53, 15, 0.5) !important;
+  color: #fcd34d !important;
+  border-color: #92400e !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-badge-half {
+  background-color: rgba(49, 46, 129, 0.55) !important;
+  color: #a5b4fc !important;
+  border-color: #3730a3 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-badge-absent {
+  background-color: rgba(136, 19, 55, 0.5) !important;
+  color: #fda4af !important;
+  border-color: #9f1239 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-badge-leave {
+  background-color: rgba(12, 74, 110, 0.55) !important;
+  color: #7dd3fc !important;
+  border-color: #075985 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-badge-unmarked {
+  background-color: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-btn-absent {
+  border-color: #be123c !important;
+  color: #fda4af !important;
+  background-color: rgba(136, 19, 55, 0.25) !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-btn-leave {
+  border-color: #0369a1 !important;
+  color: #7dd3fc !important;
+  background-color: rgba(12, 74, 110, 0.25) !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-btn-half {
+  border-color: #4338ca !important;
+  color: #a5b4fc !important;
+  background-color: rgba(49, 46, 129, 0.25) !important;
+}
+
+.attendance-taker-root[data-theme="dark"] .att-chip-present { color: #34d399 !important; }
+.attendance-taker-root[data-theme="dark"] .att-chip-late { color: #fbbf24 !important; }
+.attendance-taker-root[data-theme="dark"] .att-chip-absent { color: #fb7185 !important; }
+.attendance-taker-root[data-theme="dark"] .att-chip-leave { color: #38bdf8 !important; }
+.attendance-taker-root[data-theme="dark"] .att-chip-unmarked { color: #cbd5e1 !important; }
+
+.attendance-taker-root[data-theme="light"] .att-chip-present { color: #059669 !important; }
+.attendance-taker-root[data-theme="light"] .att-chip-late { color: #d97706 !important; }
+.attendance-taker-root[data-theme="light"] .att-chip-absent { color: #e11d48 !important; }
+.attendance-taker-root[data-theme="light"] .att-chip-leave { color: #0284c7 !important; }
+.attendance-taker-root[data-theme="light"] .att-chip-unmarked { color: #475569 !important; }
+
+.attendance-taker-root[data-theme="dark"] .att-reminder-banner {
+  background-color: rgba(30, 27, 75, 0.9) !important;
+  border-color: #4338ca !important;
+  color: #e0e7ff !important;
+}
+
+.attendance-taker-root[data-theme="light"] .att-reminder-banner {
+  background-color: #eef2ff !important;
+  border-color: #a5b4fc !important;
+  color: #1e1b4b !important;
+}

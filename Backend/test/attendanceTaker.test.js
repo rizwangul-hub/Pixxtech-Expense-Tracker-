@@ -5,10 +5,14 @@ import {
   buildSheetRow,
   filterOfficeEmployees,
   getAttendanceTimeLimit,
+  getDefaultReminderConfig,
+  getDueAttendanceReminders,
   getEmployeeOffice,
   getPakistanNow,
   isAttendanceDateAllowed,
+  isAttendanceReminderUser,
   resolveOffice,
+  sanitizeReminderConfig,
   summarizeRows,
 } from '../services/attendanceTakerService.js';
 import { getDefaultShiftOpeningTime } from '../controllers/attendanceController.js';
@@ -256,4 +260,102 @@ test('attendance PDF html escapes names and shows late time', () => {
   assert.ok(html.includes('1h 5m'));
   assert.ok(html.includes('Saturday, 12 December 2026'));
   assert.equal(formatLateLabel(0), '—');
+});
+
+test('short name Samina maps to Samina Iqbal shift and Amin Park order, and existing attendance shows before joiningDate', () => {
+  const samina = it('Samina', { joiningDate: new Date('2026-12-15T18:02:14Z'), shiftOpeningTime: '12:30' });
+  const sawera = it('Sawera', { joiningDate: new Date('2026-12-15T17:46:00Z'), shiftOpeningTime: '12:30' });
+  const missNausheen = it('Miss Nausheen');
+
+  const row = buildSheetRow(samina, { arrivalTime: '14:04', status: 'LATE', shiftOpeningTime: '12:30' }, '2026-12-12');
+  assert.equal(row.shiftOpeningTime, '14:00');
+  assert.equal(row.shiftClosingTime, '19:00');
+  assert.equal(row.status, 'PRESENT');
+  assert.equal(row.lateMinutes, 0);
+
+  const withoutRecords = filterOfficeEmployees([missNausheen, sawera, samina], 'AMIN_PARK', '2026-12-11');
+  assert.deepEqual(withoutRecords.map((e) => e.name), ['Miss Nausheen']);
+
+  const withRecords = filterOfficeEmployees([missNausheen, sawera, samina], 'AMIN_PARK', '2026-12-11', {
+    recordedEmployeeIds: new Set([samina._id, sawera._id]),
+  });
+  assert.deepEqual(withRecords.map((e) => e.name), ['Miss Nausheen', 'Samina', 'Sawera']);
+});
+
+test('attendance notification reminders are strictly restricted to Usman', () => {
+  assert.equal(
+    isAttendanceReminderUser({ name: 'Usman Salahudin', email: 'usman1@gmail.com', role: 'ATTENDANCE_TAKER', isActive: true }),
+    true
+  );
+  assert.equal(
+    isAttendanceReminderUser({ name: 'Usman', email: 'other@example.com', role: 'ATTENDANCE_TAKER', isActive: true }),
+    true
+  );
+  assert.equal(
+    isAttendanceReminderUser({ name: 'Adeel Ahmed', email: 'adeel@gmail.com', role: 'ATTENDANCE_TAKER', isActive: true }),
+    false
+  );
+  assert.equal(
+    isAttendanceReminderUser({ name: 'Usman Salahudin', email: 'usman@gmail.com', role: 'DATA_ENTRY', isActive: true }),
+    false
+  );
+  assert.equal(
+    isAttendanceReminderUser({ name: 'Fahad Rasheed', email: 'fahad@pixxtechnologies.com', role: 'ADMIN', isActive: true }),
+    false
+  );
+  assert.equal(
+    isAttendanceReminderUser({ name: 'Usman Salahudin', email: 'usman1@gmail.com', role: 'ATTENDANCE_TAKER', isActive: false }),
+    false
+  );
+});
+
+test('attendance reminder sanitizer and due-time scheduler validate and trigger accurately', () => {
+  const defaults = getDefaultReminderConfig();
+  assert.equal(defaults.enabled, true);
+  assert.ok(defaults.schedules.length >= 2);
+
+  assert.match(sanitizeReminderConfig({ schedules: [{ time: '99:00', office: 'ALL' }] }).error, /HH:mm/);
+  assert.match(sanitizeReminderConfig({ schedules: [{ time: '13:00', office: 'INVALID' }] }).error, /office/);
+
+  const saved = sanitizeReminderConfig({
+    enabled: true,
+    soundEnabled: true,
+    onlyWhenUnmarked: true,
+    schedules: [
+      { id: 'r2', time: '15:00', office: 'AMIN_PARK', label: 'Afternoon shift', enabled: true },
+      { id: 'r1', time: '13:30', office: 'BAHRIA', label: 'Bahria open', enabled: true },
+      { id: 'r3', time: '13:35', office: 'ALL', label: 'Muted one', enabled: false },
+    ],
+  });
+  assert.equal(saved.error, undefined);
+  assert.deepEqual(saved.config.schedules.map((s) => s.id), ['r1', 'r3', 'r2']);
+
+  const dueAt1335 = getDueAttendanceReminders({
+    config: saved.config,
+    nowTime: '13:35',
+    dateStr: '2026-12-22',
+    firedKeys: new Set(),
+    unmarkedByOffice: { BAHRIA: 2, AMIN_PARK: 4 },
+  });
+  assert.deepEqual(dueAt1335.map((d) => d.id), ['r1']);
+
+  // Does not refire once firedKeys contains the fireKey
+  const afterFired = getDueAttendanceReminders({
+    config: saved.config,
+    nowTime: '13:36',
+    dateStr: '2026-12-22',
+    firedKeys: new Set([dueAt1335[0].fireKey]),
+    unmarkedByOffice: { BAHRIA: 2, AMIN_PARK: 4 },
+  });
+  assert.equal(afterFired.length, 0);
+
+  // Skips when onlyWhenUnmarked=true and office has 0 unmarked staff
+  const allMarked = getDueAttendanceReminders({
+    config: saved.config,
+    nowTime: '13:35',
+    dateStr: '2026-12-22',
+    firedKeys: new Set(),
+    unmarkedByOffice: { BAHRIA: 0, AMIN_PARK: 4 },
+  });
+  assert.equal(allMarked.length, 0);
 });

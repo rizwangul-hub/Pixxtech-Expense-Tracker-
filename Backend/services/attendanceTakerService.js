@@ -108,6 +108,7 @@ const NAME_ALIASES = {
   zafferhussina: 'zaferhussain',
   saeed: 'saeedsb',
   saweera: 'sawera',
+  samina: 'saminaiqbal',
 };
 
 const EXCLUDED_ATTENDANCE_NAMES = {
@@ -179,17 +180,23 @@ export const isAttendanceEligibleForOffice = (emp, officeKey) => {
   return !EXCLUDED_ATTENDANCE_NAMES[officeKey]?.has(canonicalName(emp.name));
 };
 
-export const filterOfficeEmployees = (employees, officeKey, dateStr) =>
+export const filterOfficeEmployees = (employees, officeKey, dateStr, { recordedEmployeeIds } = {}) =>
   employees
     .filter(
       (emp) =>
         isAttendanceEligibleForOffice(emp, officeKey) &&
-        (officeKey !== 'AMIN_PARK' || new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0) &&
+        (officeKey !== 'AMIN_PARK' ||
+          new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0) &&
         (officeKey !== 'BAHRIA' ||
           new Date(`${dateStr}T00:00:00Z`).getUTCDay() !== 0 ||
           isSundayDutyEmployee(emp))
     )
-    .filter((emp) => !emp.joiningDate || toDateStr(emp.joiningDate) <= dateStr)
+    .filter(
+      (emp) =>
+        !emp.joiningDate ||
+        toDateStr(emp.joiningDate) <= dateStr ||
+        Boolean(recordedEmployeeIds?.has(String(emp._id)))
+    )
     .sort((a, b) => {
       const diff = employeeOrderIndex(a.name, officeKey) - employeeOrderIndex(b.name, officeKey);
       return diff !== 0 ? diff : (a.name || '').localeCompare(b.name || '');
@@ -314,3 +321,113 @@ export const formatLongDate = (dateStr) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
+
+const REMINDER_OFFICES = new Set(['ALL', 'AMIN_PARK', 'BAHRIA']);
+
+export const DEFAULT_ATTENDANCE_REMINDERS = Object.freeze([
+  { id: 'amin-open', time: '13:00', office: 'AMIN_PARK', label: 'Amin Park morning/afternoon check-in', enabled: true },
+  { id: 'bahria-open', time: '13:30', office: 'BAHRIA', label: 'Bahria Town attendance check-in', enabled: true },
+  { id: 'amin-afternoon', time: '15:00', office: 'AMIN_PARK', label: 'Amin Park 3 PM shift check-in', enabled: true },
+]);
+
+export const getDefaultReminderConfig = () => ({
+  enabled: true,
+  soundEnabled: true,
+  onlyWhenUnmarked: false,
+  schedules: DEFAULT_ATTENDANCE_REMINDERS.map((item) => ({ ...item })),
+});
+
+/**
+ * Attendance reminders are strictly scoped to Usman's ATTENDANCE_TAKER account.
+ */
+export const isAttendanceReminderUser = (user) => {
+  if (!user || user.isActive === false || user.isDeleted === true) return false;
+  if (String(user.role || '').toUpperCase() !== 'ATTENDANCE_TAKER') return false;
+  const email = String(user.email || '').trim().toLowerCase();
+  const name = String(user.name || '').trim();
+  return email === 'usman1@gmail.com' || /\busman\b/i.test(name);
+};
+
+export const sanitizeReminderConfig = (input = {}) => {
+  const rawSchedules = Array.isArray(input?.schedules) ? input.schedules : [];
+  if (rawSchedules.length > 12) {
+    return { error: 'You can set up to 12 attendance reminder times.' };
+  }
+
+  const schedules = [];
+  for (let i = 0; i < rawSchedules.length; i += 1) {
+    const item = rawSchedules[i] || {};
+    const time = String(item.time || '').trim();
+    if (!isValidTime(time)) {
+      return { error: `Reminder #${i + 1} must have a valid HH:mm time.` };
+    }
+    const office = String(item.office || 'ALL').trim().toUpperCase();
+    if (!REMINDER_OFFICES.has(office)) {
+      return { error: `Reminder #${i + 1} office must be ALL, AMIN_PARK, or BAHRIA.` };
+    }
+    const id = String(item.id || `rem-${i + 1}-${time.replace(':', '')}`).trim().slice(0, 48);
+    const label = String(item.label || '').trim().slice(0, 80);
+    schedules.push({
+      id: id || `rem-${i + 1}`,
+      time,
+      office,
+      label,
+      enabled: item.enabled !== false,
+    });
+  }
+
+  schedules.sort((a, b) => a.time.localeCompare(b.time));
+
+  return {
+    config: {
+      enabled: input?.enabled !== false,
+      soundEnabled: input?.soundEnabled !== false,
+      onlyWhenUnmarked: Boolean(input?.onlyWhenUnmarked),
+      schedules,
+    },
+  };
+};
+
+const toMinutes = (hhmm) => {
+  const [h, m] = String(hhmm || '').split(':').map(Number);
+  return h * 60 + m;
+};
+
+/**
+ * Pure helper to determine which scheduled reminders should trigger right now (Pakistan time).
+ */
+export const getDueAttendanceReminders = ({
+  config,
+  nowTime,
+  dateStr,
+  firedKeys = new Set(),
+  unmarkedByOffice = null,
+  windowMinutes = 15,
+}) => {
+  if (!config?.enabled || !isValidTime(nowTime) || !isValidDateStr(dateStr)) return [];
+  const nowMin = toMinutes(nowTime);
+  const due = [];
+
+  for (const item of config.schedules || []) {
+    if (!item?.enabled || !isValidTime(item.time)) continue;
+    const schedMin = toMinutes(item.time);
+    const diff = nowMin - schedMin;
+    if (diff < 0 || diff > windowMinutes) continue;
+
+    const fireKey = `${dateStr}:${item.id || item.time}:${item.time}`;
+    if (firedKeys.has(fireKey)) continue;
+
+    if (config.onlyWhenUnmarked && unmarkedByOffice) {
+      if (item.office === 'ALL') {
+        const totalUnmarked = (unmarkedByOffice.AMIN_PARK || 0) + (unmarkedByOffice.BAHRIA || 0);
+        if (totalUnmarked <= 0) continue;
+      } else if ((unmarkedByOffice[item.office] || 0) <= 0) {
+        continue;
+      }
+    }
+
+    due.push({ ...item, fireKey });
+  }
+
+  return due;
+};

@@ -92,6 +92,8 @@ const employeeOrderIndex = (name, location) => {
     abdulrafey: 'abdulrafey',
     zaffarhussain: 'zaferhussain',
     saeed: 'saeedsb',
+    samina: 'saminaiqbal',
+    saminaiqbal: 'saminaiqbal',
     sawera: 'sawera',
     saweera: 'sawera',
   };

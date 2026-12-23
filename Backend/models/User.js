@@ -86,6 +86,22 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    attendanceReminder: {
+      enabled: { type: Boolean, default: true },
+      soundEnabled: { type: Boolean, default: true },
+      onlyWhenUnmarked: { type: Boolean, default: false },
+      schedules: [
+        {
+          _id: false,
+          id: { type: String, required: true, trim: true },
+          time: { type: String, required: true, trim: true },
+          office: { type: String, enum: ['ALL', 'AMIN_PARK', 'BAHRIA'], default: 'ALL' },
+          label: { type: String, trim: true, default: '' },
+          enabled: { type: Boolean, default: true },
+        },
+      ],
+      updatedAt: { type: Date, default: null },
+    },
   },
   {
     timestamps: true,

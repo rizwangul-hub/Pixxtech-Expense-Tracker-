@@ -1,5 +1,6 @@
 import Attendance from '../models/Attendance.js';
 import Employee from '../models/Employee.js';
+import User from '../models/User.js';
 import { apiSuccess, apiError } from '../utils/apiResponse.js';
 import { launchPdfBrowser } from '../utils/puppeteerLauncher.js';
 import {
@@ -9,10 +10,13 @@ import {
   formatLongDate,
   formatTime12h,
   getAttendanceTimeLimit,
+  getDefaultReminderConfig,
   isAttendanceDateAllowed,
   isAttendanceEligibleForOffice,
+  isAttendanceReminderUser,
   getPakistanNow,
   resolveOffice,
+  sanitizeReminderConfig,
   summarizeRows,
 } from '../services/attendanceTakerService.js';
 
@@ -20,12 +24,19 @@ const loadOfficeSheet = async (office, dateStr) => {
   const employees = await Employee.find({ isActive: true })
     .select('name designation department joiningDate shiftOpeningTime shiftClosingTime')
     .lean();
-  const officeEmployees = filterOfficeEmployees(employees, office.key, dateStr);
-  const records = await Attendance.find({
-    dateStr,
-    employeeId: { $in: officeEmployees.map((emp) => emp._id) },
-  }).lean();
+  const eligibleIds = employees
+    .filter((emp) => isAttendanceEligibleForOffice(emp, office.key))
+    .map((emp) => emp._id);
+  const records = eligibleIds.length
+    ? await Attendance.find({
+        dateStr,
+        employeeId: { $in: eligibleIds },
+      }).lean()
+    : [];
   const byEmployee = new Map(records.map((rec) => [String(rec.employeeId), rec]));
+  const officeEmployees = filterOfficeEmployees(employees, office.key, dateStr, {
+    recordedEmployeeIds: byEmployee,
+  });
   const rows = officeEmployees.map((emp) => buildSheetRow(emp, byEmployee.get(String(emp._id)), dateStr));
   return { rows, summary: summarizeRows(rows) };
 };
@@ -285,5 +296,96 @@ export const downloadTakerPdf = async (req, res) => {
     return undefined;
   } finally {
     if (browser) await browser.close().catch(() => {});
+  }
+};
+
+const formatUserReminderConfig = (stored) => {
+  if (!stored || !stored.updatedAt) {
+    return getDefaultReminderConfig();
+  }
+  return {
+    enabled: stored.enabled !== false,
+    soundEnabled: stored.soundEnabled !== false,
+    onlyWhenUnmarked: Boolean(stored.onlyWhenUnmarked),
+    schedules: Array.isArray(stored.schedules)
+      ? stored.schedules.map((item) => ({
+          id: item.id,
+          time: item.time,
+          office: item.office || 'ALL',
+          label: item.label || '',
+          enabled: item.enabled !== false,
+        }))
+      : [],
+    updatedAt: stored.updatedAt,
+  };
+};
+
+/**
+ * @desc    Get attendance notification reminder schedule (enabled strictly for Usman)
+ * @route   GET /api/staff/attendance/taker/reminder
+ */
+export const getTakerReminder = async (req, res) => {
+  try {
+    const eligible = isAttendanceReminderUser(req.user);
+    if (!eligible) {
+      return apiSuccess(
+        res,
+        { eligible: false, config: null },
+        'Attendance reminders are configured only for Usman.'
+      );
+    }
+
+    const userDoc = await User.findById(req.user._id).select('attendanceReminder').lean();
+    return apiSuccess(
+      res,
+      {
+        eligible: true,
+        config: formatUserReminderConfig(userDoc?.attendanceReminder),
+      },
+      'Attendance reminder settings loaded.'
+    );
+  } catch (error) {
+    console.error('[Attendance Taker Reminder Get Error]:', error);
+    return apiError(res, 'Failed to load attendance reminder settings.', 500);
+  }
+};
+
+/**
+ * @desc    Save attendance notification reminder schedule (strictly for Usman)
+ * @route   PUT /api/staff/attendance/taker/reminder
+ */
+export const updateTakerReminder = async (req, res) => {
+  try {
+    if (!isAttendanceReminderUser(req.user)) {
+      return apiError(res, 'Attendance notification reminders are only enabled for Usman.', 403);
+    }
+
+    const result = sanitizeReminderConfig(req.body || {});
+    if (result.error) return apiError(res, result.error, 400);
+
+    const payload = {
+      ...result.config,
+      updatedAt: new Date(),
+    };
+
+    const updated = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { attendanceReminder: payload } },
+      { returnDocument: 'after' }
+    )
+      .select('attendanceReminder')
+      .lean();
+
+    return apiSuccess(
+      res,
+      {
+        eligible: true,
+        config: formatUserReminderConfig(updated?.attendanceReminder || payload),
+      },
+      'Attendance notification reminders saved.'
+    );
+  } catch (error) {
+    console.error('[Attendance Taker Reminder Update Error]:', error);
+    return apiError(res, 'Failed to save attendance reminder settings.', 500);
   }
 };
